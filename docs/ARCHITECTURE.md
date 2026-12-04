@@ -59,6 +59,18 @@ open questions (section 13).
    expired lock over), because `add_option` is not atomic. Tables are created
    with `CREATE TABLE IF NOT EXISTS`, not `dbDelta`, and table names go through
    the `%i` placeholder. Covered against MySQL in `tests/Integration`.
+   A reservation is two writes, the day-row charge and its claim row, and the
+   stale sweep only sees claims. So `reserve()` runs both in one transaction:
+   a process that dies between them leaves nothing on InnoDB (the server rolls
+   back when the connection drops), and a failed claim insert is taken back
+   with an explicit `UPDATE` before the commit, which also holds on an engine
+   without transactions. The sweep does not try to release charges that have
+   no claim: the day row holds totals, not reservations, so a charge without
+   a claim cannot be told from a reservation still being written or a settle
+   half done, and guessing wrong would under-count, which fails open. The one
+   case left is a crash between the two writes on a non-transactional engine
+   such as MyISAM: one reservation stays charged until that day ends, which
+   fails safe.
 2. **The per-post record stays in post meta.** One JSON meta entry per post,
    plus three small mirror entries (`_read_aloud_status`, `_read_aloud_due`,
    `_read_aloud_live`) so status counts, due jobs and live files are queried

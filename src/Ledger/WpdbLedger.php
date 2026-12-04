@@ -12,6 +12,10 @@ namespace IndianOpinion\ReadAloud\Ledger;
  * concurrent runners on the day row. This survives any persistent object
  * cache because the object cache is never consulted.
  *
+ * A reservation is two writes, the day-row charge and its claim row, so
+ * reserve() runs them in one transaction and takes the charge back itself
+ * when the claim cannot be written. See reserve().
+ *
  * Table names go through the %i identifier placeholder (WordPress 6.2+);
  * every value goes through a typed placeholder.
  */
@@ -103,6 +107,19 @@ final class WpdbLedger implements Ledger
         $this->exec('INSERT IGNORE INTO %i (day) VALUES (%s)', $this->days(), $day);
     }
 
+    /**
+     * Charges the day row and writes the claim that later settles or
+     * releases the charge.
+     *
+     * Both writes run in one transaction. A process that dies between them
+     * leaves nothing behind on InnoDB, because the server rolls back an
+     * uncommitted transaction when the connection drops. When the claim
+     * insert fails, the charge is taken back with an explicit UPDATE before
+     * the commit, so no charge is left without a claim on any engine. The
+     * stale sweep only sees claims: a charge without one would never be
+     * released, and the sweep cannot tell such a charge from a reservation
+     * still being written, so the window is closed here instead.
+     */
     public function reserve(string $day, int $chars, int $moneyMicros, Caps $caps, bool $bypassCaps, int $now, int $postId): ?string
     {
         $chars = max(0, $chars);
@@ -110,6 +127,7 @@ final class WpdbLedger implements Ledger
         $this->ensureDay($day);
         $set = 'UPDATE %i SET reserved_chars = reserved_chars + %d, reserved_generations = reserved_generations + 1,'
             . ' reserved_money = reserved_money + %d WHERE day = %s';
+        $this->db->query('START TRANSACTION');
         if ($bypassCaps) {
             $affected = $this->exec($set, $this->days(), $chars, $moneyMicros, $day);
         } elseif ($caps->moneyMicros === null) {
@@ -139,10 +157,12 @@ final class WpdbLedger implements Ledger
             );
         }
         if ($affected !== 1) {
+            $this->db->query('COMMIT');
+
             return null;
         }
         $id = bin2hex(random_bytes(16));
-        $this->exec(
+        $inserted = $this->exec(
             'INSERT INTO %i (id, day, post_id, chars, generations, money, created_at) VALUES (%s, %s, %d, %d, 1, %d, %d)',
             $this->claims(),
             $id,
@@ -152,6 +172,23 @@ final class WpdbLedger implements Ledger
             $moneyMicros,
             $now
         );
+        if ($inserted !== 1) {
+            // Take the charge back in the same transaction. On InnoDB the
+            // pair nets to nothing at commit; on an engine without
+            // transactions each statement stands, and they still cancel.
+            $this->exec(
+                'UPDATE %i SET reserved_chars = reserved_chars - %d, reserved_generations = reserved_generations - 1,'
+                . ' reserved_money = reserved_money - %d WHERE day = %s',
+                $this->days(),
+                $chars,
+                $moneyMicros,
+                $day
+            );
+            $this->db->query('COMMIT');
+
+            return null;
+        }
+        $this->db->query('COMMIT');
 
         return $id;
     }
