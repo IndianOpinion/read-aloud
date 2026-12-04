@@ -14,11 +14,14 @@ Requirements: PHP 8.1 or later, WordPress 6.4 or later, outbound HTTPS, a writab
 
 Without Composer: download the release, copy the `read-aloud` folder to `wp-content/plugins/`, activate it. The plugin loads its own autoloader (`src/autoload.php`).
 
-With Composer:
+With Composer: the package is not on Packagist yet; the listing is pending. Until it is, add the GitHub repository as a VCS repository first:
 
 ```sh
+composer config repositories.read-aloud vcs https://github.com/IndianOpinion/read-aloud
 composer require indianopinion/read-aloud
 ```
+
+Composer reads the repository through the GitHub API. Without a GitHub token the API allows 60 requests an hour per address; if it runs out, Composer falls back to an SSH clone and fails without an SSH key. Set a token with `composer config --global github-oauth.github.com <token>` if that happens. The package type is `wordpress-plugin`: with `composer/installers` it lands in your plugins directory, without it in `vendor/`. The plugin has no runtime Composer dependencies, so nothing else needs a repository entry. Once the Packagist listing is live, the `repositories` line is no longer needed.
 
 As a must-use plugin: copy the folder to `wp-content/mu-plugins/read-aloud/` and add the loader stub `examples/mu-loader.php` as `wp-content/mu-plugins/read-aloud-loader.php`. Must-use plugins are never activated, so the tables are created on the first `init`.
 
