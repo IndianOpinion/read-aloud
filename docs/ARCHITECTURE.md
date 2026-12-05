@@ -67,10 +67,16 @@ open questions (section 13).
    without transactions. The sweep does not try to release charges that have
    no claim: the day row holds totals, not reservations, so a charge without
    a claim cannot be told from a reservation still being written or a settle
-   half done, and guessing wrong would under-count, which fails open. The one
-   case left is a crash between the two writes on a non-transactional engine
-   such as MyISAM: one reservation stays charged until that day ends, which
-   fails safe.
+   half done, and guessing wrong would under-count, which fails open.
+   `settle()`, `complete()` and `release()` are also two writes each, the
+   claim and the day row, so each runs in one transaction too and reads the
+   claim with `SELECT ... FOR UPDATE` inside it, so a concurrent settle and
+   release wait for each other on InnoDB. What is left is a crash between two
+   writes on an engine without transactions (MyISAM): after a crash in
+   `reserve()`, `complete()` or `release()` a charge stays reserved until the
+   day ends, which fails safe; after a crash in `settle()` the billed
+   characters are never added to the day's usage and the reservation is
+   counted twice until the day ends.
 2. **The per-post record stays in post meta.** One JSON meta entry per post,
    plus three small mirror entries (`_read_aloud_status`, `_read_aloud_due`,
    `_read_aloud_live`) so status counts, due jobs and live files are queried

@@ -14,7 +14,12 @@ namespace IndianOpinion\ReadAloud\Ledger;
  *
  * A reservation is two writes, the day-row charge and its claim row, so
  * reserve() runs them in one transaction and takes the charge back itself
- * when the claim cannot be written. See reserve().
+ * when the claim cannot be written. See reserve(). settle(), complete() and
+ * release() also write the claim and the day row; each runs in one
+ * transaction too, reading the claim with FOR UPDATE inside it.
+ *
+ * START TRANSACTION commits any transaction the caller already has open on
+ * the same connection. WordPress core holds none at these points.
  *
  * Table names go through the %i identifier placeholder (WordPress 6.2+);
  * every value goes through a typed placeholder.
@@ -198,7 +203,10 @@ final class WpdbLedger implements Ledger
      */
     private function claim(string $id): ?array
     {
-        $row = $this->db->get_row($this->prepare('SELECT day, chars, generations, money FROM %i WHERE id = %s', $this->claims(), $id), 'ARRAY_A');
+        // Called inside a transaction: FOR UPDATE holds the row until the
+        // commit on InnoDB, so a concurrent settle or release waits instead
+        // of acting on the same numbers. Other engines ignore it.
+        $row = $this->db->get_row($this->prepare('SELECT day, chars, generations, money FROM %i WHERE id = %s FOR UPDATE', $this->claims(), $id), 'ARRAY_A');
         if (!is_array($row)) {
             return null;
         }
@@ -211,7 +219,31 @@ final class WpdbLedger implements Ledger
         ];
     }
 
+    /**
+     * Runs $work in one transaction: COMMIT after it returns, ROLLBACK if it
+     * throws. A process that dies inside it leaves nothing on InnoDB, because
+     * the server rolls back an uncommitted transaction when the connection
+     * drops. On an engine without transactions each statement stands, as
+     * before.
+     */
+    private function transaction(callable $work): void
+    {
+        $this->db->query('START TRANSACTION');
+        try {
+            $work();
+        } catch (\Throwable $e) {
+            $this->db->query('ROLLBACK');
+            throw $e;
+        }
+        $this->db->query('COMMIT');
+    }
+
     public function settle(string $reservationId, int $reservedChars, int $billedChars, int $reservedMoney, int $billedMoney, ?int $now = null): void
+    {
+        $this->transaction(fn () => $this->settleIn($reservationId, $reservedChars, $billedChars, $reservedMoney, $billedMoney, $now));
+    }
+
+    private function settleIn(string $reservationId, int $reservedChars, int $billedChars, int $reservedMoney, int $billedMoney, ?int $now): void
     {
         $claim = $this->claim($reservationId);
         if ($claim === null) {
@@ -253,6 +285,11 @@ final class WpdbLedger implements Ledger
 
     public function complete(string $reservationId): void
     {
+        $this->transaction(fn () => $this->completeIn($reservationId));
+    }
+
+    private function completeIn(string $reservationId): void
+    {
         $claim = $this->claim($reservationId);
         if ($claim === null) {
             return;
@@ -273,6 +310,11 @@ final class WpdbLedger implements Ledger
     }
 
     public function release(string $reservationId): void
+    {
+        $this->transaction(fn () => $this->releaseIn($reservationId));
+    }
+
+    private function releaseIn(string $reservationId): void
     {
         $claim = $this->claim($reservationId);
         if ($claim === null) {
