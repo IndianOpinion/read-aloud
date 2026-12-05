@@ -25,7 +25,9 @@ interface Ledger
      * Reserve characters, one generation and money for a job. Atomic: two
      * runners cannot both pass a nearly full cap.
      *
-     * @return string|null Reservation id, or null when a cap would be exceeded.
+     * @return string|null Reservation id, or null when a cap would be exceeded
+     *                     or the reservation could not be written (nothing is
+     *                     left charged in either case).
      */
     public function reserve(string $day, int $chars, int $moneyMicros, Caps $caps, bool $bypassCaps, int $now, int $postId): ?string;
 

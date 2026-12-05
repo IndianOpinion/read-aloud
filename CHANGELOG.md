@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Cap ledger: a reservation's day-row charge and its claim row are written
+  in one transaction, and a failed claim insert takes the charge back and
+  returns no reservation. Before, a crash between the two writes, or a
+  failed insert, left a charge the stale sweep never released, and a failed
+  insert also returned a reservation id that settled nothing (#5).
+- Cap ledger: settling, completing and releasing a reservation each write
+  the claim and the day row in one transaction, with the claim read locked
+  inside it, so a crash between the two writes no longer leaves the day row
+  charged without a claim or the billed usage uncounted.
+
 ## [0.1.0] - 2026-11-19
 
 ### Added

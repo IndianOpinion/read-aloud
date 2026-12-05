@@ -12,6 +12,15 @@ namespace IndianOpinion\ReadAloud\Ledger;
  * concurrent runners on the day row. This survives any persistent object
  * cache because the object cache is never consulted.
  *
+ * A reservation is two writes, the day-row charge and its claim row, so
+ * reserve() runs them in one transaction and takes the charge back itself
+ * when the claim cannot be written. See reserve(). settle(), complete() and
+ * release() also write the claim and the day row; each runs in one
+ * transaction too, reading the claim with FOR UPDATE inside it.
+ *
+ * START TRANSACTION commits any transaction the caller already has open on
+ * the same connection. WordPress core holds none at these points.
+ *
  * Table names go through the %i identifier placeholder (WordPress 6.2+);
  * every value goes through a typed placeholder.
  */
@@ -103,6 +112,19 @@ final class WpdbLedger implements Ledger
         $this->exec('INSERT IGNORE INTO %i (day) VALUES (%s)', $this->days(), $day);
     }
 
+    /**
+     * Charges the day row and writes the claim that later settles or
+     * releases the charge.
+     *
+     * Both writes run in one transaction. A process that dies between them
+     * leaves nothing behind on InnoDB, because the server rolls back an
+     * uncommitted transaction when the connection drops. When the claim
+     * insert fails, the charge is taken back with an explicit UPDATE before
+     * the commit, so no charge is left without a claim on any engine. The
+     * stale sweep only sees claims: a charge without one would never be
+     * released, and the sweep cannot tell such a charge from a reservation
+     * still being written, so the window is closed here instead.
+     */
     public function reserve(string $day, int $chars, int $moneyMicros, Caps $caps, bool $bypassCaps, int $now, int $postId): ?string
     {
         $chars = max(0, $chars);
@@ -110,6 +132,7 @@ final class WpdbLedger implements Ledger
         $this->ensureDay($day);
         $set = 'UPDATE %i SET reserved_chars = reserved_chars + %d, reserved_generations = reserved_generations + 1,'
             . ' reserved_money = reserved_money + %d WHERE day = %s';
+        $this->db->query('START TRANSACTION');
         if ($bypassCaps) {
             $affected = $this->exec($set, $this->days(), $chars, $moneyMicros, $day);
         } elseif ($caps->moneyMicros === null) {
@@ -139,10 +162,12 @@ final class WpdbLedger implements Ledger
             );
         }
         if ($affected !== 1) {
+            $this->db->query('COMMIT');
+
             return null;
         }
         $id = bin2hex(random_bytes(16));
-        $this->exec(
+        $inserted = $this->exec(
             'INSERT INTO %i (id, day, post_id, chars, generations, money, created_at) VALUES (%s, %s, %d, %d, 1, %d, %d)',
             $this->claims(),
             $id,
@@ -152,6 +177,23 @@ final class WpdbLedger implements Ledger
             $moneyMicros,
             $now
         );
+        if ($inserted !== 1) {
+            // Take the charge back in the same transaction. On InnoDB the
+            // pair nets to nothing at commit; on an engine without
+            // transactions each statement stands, and they still cancel.
+            $this->exec(
+                'UPDATE %i SET reserved_chars = reserved_chars - %d, reserved_generations = reserved_generations - 1,'
+                . ' reserved_money = reserved_money - %d WHERE day = %s',
+                $this->days(),
+                $chars,
+                $moneyMicros,
+                $day
+            );
+            $this->db->query('COMMIT');
+
+            return null;
+        }
+        $this->db->query('COMMIT');
 
         return $id;
     }
@@ -161,7 +203,10 @@ final class WpdbLedger implements Ledger
      */
     private function claim(string $id): ?array
     {
-        $row = $this->db->get_row($this->prepare('SELECT day, chars, generations, money FROM %i WHERE id = %s', $this->claims(), $id), 'ARRAY_A');
+        // Called inside a transaction: FOR UPDATE holds the row until the
+        // commit on InnoDB, so a concurrent settle or release waits instead
+        // of acting on the same numbers. Other engines ignore it.
+        $row = $this->db->get_row($this->prepare('SELECT day, chars, generations, money FROM %i WHERE id = %s FOR UPDATE', $this->claims(), $id), 'ARRAY_A');
         if (!is_array($row)) {
             return null;
         }
@@ -174,7 +219,31 @@ final class WpdbLedger implements Ledger
         ];
     }
 
+    /**
+     * Runs $work in one transaction: COMMIT after it returns, ROLLBACK if it
+     * throws. A process that dies inside it leaves nothing on InnoDB, because
+     * the server rolls back an uncommitted transaction when the connection
+     * drops. On an engine without transactions each statement stands, as
+     * before.
+     */
+    private function transaction(callable $work): void
+    {
+        $this->db->query('START TRANSACTION');
+        try {
+            $work();
+        } catch (\Throwable $e) {
+            $this->db->query('ROLLBACK');
+            throw $e;
+        }
+        $this->db->query('COMMIT');
+    }
+
     public function settle(string $reservationId, int $reservedChars, int $billedChars, int $reservedMoney, int $billedMoney, ?int $now = null): void
+    {
+        $this->transaction(fn () => $this->settleIn($reservationId, $reservedChars, $billedChars, $reservedMoney, $billedMoney, $now));
+    }
+
+    private function settleIn(string $reservationId, int $reservedChars, int $billedChars, int $reservedMoney, int $billedMoney, ?int $now): void
     {
         $claim = $this->claim($reservationId);
         if ($claim === null) {
@@ -216,6 +285,11 @@ final class WpdbLedger implements Ledger
 
     public function complete(string $reservationId): void
     {
+        $this->transaction(fn () => $this->completeIn($reservationId));
+    }
+
+    private function completeIn(string $reservationId): void
+    {
         $claim = $this->claim($reservationId);
         if ($claim === null) {
             return;
@@ -236,6 +310,11 @@ final class WpdbLedger implements Ledger
     }
 
     public function release(string $reservationId): void
+    {
+        $this->transaction(fn () => $this->releaseIn($reservationId));
+    }
+
+    private function releaseIn(string $reservationId): void
     {
         $claim = $this->claim($reservationId);
         if ($claim === null) {
