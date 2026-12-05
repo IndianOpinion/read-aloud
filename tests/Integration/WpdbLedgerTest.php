@@ -146,4 +146,80 @@ final class WpdbLedgerTest extends TestCase
         $ledger->unlock('post-1', str_repeat('b', 32));
         $this->assertSame('acquired', $ledger->lock('post-1', str_repeat('c', 32), 2002, 900));
     }
+
+    /**
+     * Issue 5: a claim insert that fails leaves no charge on the day row.
+     * Real wpdb reports a failed statement instead of throwing.
+     */
+    #[\PHPUnit\Framework\Attributes\TestWith(['InnoDB'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['MyISAM'])]
+    public function testAFailedClaimInsertLeavesNoCharge(string $engine): void
+    {
+        $link = $this->connect();
+        $ledger = $this->ledger($link);
+        $ledger->install();
+        // MyISAM ignores transactions, so only the explicit take-back helps there.
+        $link->query('ALTER TABLE `' . $this->prefix . 'read_aloud_days` ENGINE=' . $engine);
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $link->query('DROP TABLE `' . $this->prefix . 'read_aloud_claims`');
+
+        $this->assertNull($ledger->reserve('2026-11-15', 900, 30, new Caps(10000, 5, 1000), false, 1000, 1));
+        $usage = $ledger->usage('2026-11-15');
+        $this->assertSame([0, 0, 0], [$usage['reserved_chars'], $usage['reserved_generations'], $usage['reserved_money']]);
+        $ledger->install();
+    }
+
+    /**
+     * Issue 5: the process dies between the day-row charge and the claim
+     * insert. Its connection closes with the transaction open, the server
+     * rolls the charge back, and another connection sees a clean day.
+     */
+    public function testAProcessThatDiesBetweenTheTwoWritesLeavesNoCharge(): void
+    {
+        $this->ledger()->install();
+        $dying = $this->connect();
+        $inner = new MysqliWpdb($dying, $this->prefix);
+        $claims = '`' . $this->prefix . 'read_aloud_claims`';
+        $db = new class ($inner, $claims) extends \wpdb {
+            public function __construct(private MysqliWpdb $inner, private string $claims)
+            {
+                $this->prefix = $inner->prefix;
+            }
+
+            public function prepare(string $query, mixed ...$args): string
+            {
+                return $this->inner->prepare($query, ...$args);
+            }
+
+            public function query(string $query): int|bool
+            {
+                if (str_starts_with($query, 'INSERT INTO ' . $this->claims)) {
+                    throw new \RuntimeException('process died');
+                }
+                $result = $this->inner->query($query);
+                $this->rows_affected = $this->inner->rows_affected;
+
+                return $result;
+            }
+
+            public function get_row(?string $query = null, string $output = 'OBJECT'): mixed
+            {
+                return $this->inner->get_row($query, $output);
+            }
+        };
+        try {
+            (new WpdbLedger($db))->reserve('2026-11-15', 900, 0, new Caps(10000, 5), false, 1000, 1);
+            $this->fail('the simulated crash should surface');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('process died', $e->getMessage());
+        }
+        $dying->close();
+        $this->links = array_values(array_filter($this->links, static fn (\mysqli $l): bool => $l !== $dying));
+
+        $observer = $this->ledger($this->links[0]);
+        $this->assertSame(0, $observer->usage('2026-11-15')['reserved_chars'], 'nothing stranded on the day row');
+        $this->assertSame(0, $observer->usage('2026-11-15')['reserved_generations']);
+        $this->assertSame(0, $observer->releaseStale(PHP_INT_MAX), 'and no claim either');
+        $this->assertNotNull($observer->reserve('2026-11-15', 10000, 0, new Caps(10000, 5), false, 1000, 2), 'the whole cap is still available');
+    }
 }
