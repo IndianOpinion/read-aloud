@@ -26,8 +26,10 @@ final class WpStub
     public static array $terms = [];
     /** @var array<string, array<int, list<callable>>> */
     public static array $filters = [];
-    /** @var list<array{0: int, 1: string, 2: array<int, mixed>}> */
+    /** @var list<array{0: int, 1: string, 2: array<int, mixed>, 3: int}> */
     public static array $cron = [];
+    /** @var array<string, callable> Activation and deactivation callbacks, as core keeps them. */
+    public static array $lifecycle = [];
     /** @var list<array{url: string, args: array<string, mixed>, safe: bool}> */
     public static array $http = [];
     /** @var list<callable|array<string, mixed>> */
@@ -72,6 +74,7 @@ final class WpStub
         self::$terms = [];
         self::$filters = [];
         self::$cron = [];
+        self::$lifecycle = [];
         self::$http = [];
         self::$httpQueue = [];
         self::$privateHosts = [];
@@ -124,10 +127,10 @@ final class WpStub
         self::$httpQueue[] = $response;
     }
 
-    /** @return list<array{0: int, 1: string, 2: array<int, mixed>}> */
+    /** @return list<array{0: int, 1: string, 2: array<int, mixed>, 3: int}> Events of the current blog. */
     public static function cronFor(string $hook): array
     {
-        return array_values(array_filter(self::$cron, static fn (array $e): bool => $e[1] === $hook));
+        return array_values(array_filter(self::$cron, static fn (array $e): bool => $e[3] === self::$blog && $e[1] === $hook));
     }
 
     public static function can(int $userId, array $caps): void

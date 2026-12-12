@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Deactivation and uninstall now remove the `read_aloud_mark_outdated`
+  event, which carries an offset argument and was cleared without one (#20).
+- Network deactivation clears the plugin's scheduled events on every site of
+  a multisite network, not only the main site (#21).
+
+### Fixed
+
 - Cap ledger: a reservation's day-row charge and its claim row are written
   in one transaction, and a failed claim insert takes the charge back and
   returns no reservation. Before, a crash between the two writes, or a

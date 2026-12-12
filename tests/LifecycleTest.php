@@ -7,6 +7,9 @@ namespace IndianOpinion\ReadAloud\Tests;
 use IndianOpinion\ReadAloud\Cli\Command;
 use IndianOpinion\ReadAloud\Data\Records;
 use IndianOpinion\ReadAloud\Data\Status;
+use IndianOpinion\ReadAloud\Maintenance;
+use IndianOpinion\ReadAloud\Uninstaller;
+use IndianOpinion\ReadAloud\Tests\Support\MemoryLedger;
 use IndianOpinion\ReadAloud\Plugin;
 use IndianOpinion\ReadAloud\Storage\AudioStore;
 use IndianOpinion\ReadAloud\Tests\Support\FakeStore;
@@ -155,5 +158,61 @@ final class LifecycleTest extends TestCase
         $post = $this->approvedPost();
         $this->assertCount(1, array_filter($store->calls, fn (string $c): bool => str_starts_with($c, 'put:')));
         $this->assertStringContainsString('https://cdn.example.test/audio/', read_aloud_player($post->ID));
+    }
+
+    /** Schedule every plugin event on the current blog, the outdated one with an offset. */
+    private static function scheduleAll(): void
+    {
+        Plugin::scheduleRecurring();
+        wp_schedule_single_event(time() + 60, Maintenance::OUTDATED_HOOK, [50]);
+        wp_schedule_single_event(time() + 60, 'read_aloud_job', [7]);
+    }
+
+    /** @return list<string> Plugin hooks still scheduled on the current blog. */
+    private static function pluginEvents(): array
+    {
+        return array_values(array_filter(array_map(
+            static fn (array $e): string => $e[1],
+            array_filter(\WpStub::$cron, static fn (array $e): bool => $e[3] === \WpStub::$blog)
+        ), static fn (string $hook): bool => in_array($hook, Plugin::CRON_HOOKS, true)));
+    }
+
+    /** Issue 20: deactivation clears the outdated-marking event, which carries an offset. */
+    public function testDeactivationClearsEventsWithArguments(): void
+    {
+        $this->plugin->register(READ_ALOUD_FILE);
+        self::scheduleAll();
+        $this->assertContains(Maintenance::OUTDATED_HOOK, self::pluginEvents());
+        (\WpStub::$lifecycle['deactivate'])(false);
+        $this->assertSame([], self::pluginEvents());
+
+        self::scheduleAll();
+        Uninstaller::run(fn () => new MemoryLedger());
+        $this->assertSame([], self::pluginEvents(), 'uninstall too');
+    }
+
+    /** Issue 21: network deactivation clears events on every site; a per-site deactivation only its own. */
+    public function testNetworkDeactivationClearsEverySite(): void
+    {
+        \WpStub::$multisite = true;
+        \WpStub::$sites = [1, 2, 3];
+        foreach ([1, 2, 3] as $blog) {
+            switch_to_blog($blog);
+            self::scheduleAll();
+        }
+        switch_to_blog(2);
+        Plugin::deactivate(false);
+        $this->assertSame([], self::pluginEvents());
+        switch_to_blog(3);
+        $this->assertNotSame([], self::pluginEvents(), 'another site keeps its events');
+
+        restore_current_blog();
+        $this->plugin->register(READ_ALOUD_FILE);
+        (\WpStub::$lifecycle['deactivate'])(true);
+        foreach ([1, 2, 3] as $blog) {
+            switch_to_blog($blog);
+            $this->assertSame([], self::pluginEvents(), 'site ' . $blog);
+        }
+        restore_current_blog();
     }
 }
