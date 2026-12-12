@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Every field on the settings screen now has a programmatic label: single
+  controls get `<label for>` on their own id, and the category and post type
+  checkbox groups sit in a fieldset with a legend (#18).
+
+### Fixed
+
 - Cap ledger: a reservation's day-row charge and its claim row are written
   in one transaction, and a failed claim insert takes the charge back and
   returns no reservation. Before, a crash between the two writes, or a
