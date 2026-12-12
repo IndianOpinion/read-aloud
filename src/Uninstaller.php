@@ -45,6 +45,11 @@ final class Uninstaller
                 self::site($ledgerFactory);
                 restore_current_blog();
             }
+            // Chunk folders of sites deleted before this release have no
+            // site left to visit; the plugin-named base holds only them now.
+            if (defined('ABSPATH')) {
+                self::removeTree(dirname(rtrim((string) constant('ABSPATH'), '/')) . '/read-aloud-chunks');
+            }
             return;
         }
         self::site($ledgerFactory);

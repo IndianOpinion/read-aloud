@@ -28,23 +28,26 @@ final class WpdbLedger implements Ledger
 {
     public const SCHEMA_VERSION = 1;
 
+    /** Table names without the site prefix. */
+    public const TABLES = ['read_aloud_days', 'read_aloud_claims', 'read_aloud_locks'];
+
     public function __construct(private readonly \wpdb $db)
     {
     }
 
     private function days(): string
     {
-        return $this->db->prefix . 'read_aloud_days';
+        return $this->db->prefix . self::TABLES[0];
     }
 
     private function claims(): string
     {
-        return $this->db->prefix . 'read_aloud_claims';
+        return $this->db->prefix . self::TABLES[1];
     }
 
     private function locks(): string
     {
-        return $this->db->prefix . 'read_aloud_locks';
+        return $this->db->prefix . self::TABLES[2];
     }
 
     /**
