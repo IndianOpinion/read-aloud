@@ -125,13 +125,22 @@ final class ReviewTest extends TestCase
         $this->assertSame(Status::APPROVED, $this->record($a->ID)->status);
 
         $command = new Command($this->plugin);
+        \WpStub::$currentUser = 0;
         try {
             $command->approve([(string) $b->ID], []);
-            $this->fail('--user is required');
+            $this->fail('the global --user is required');
         } catch (\WpCliExit $e) {
             $this->assertSame(1, $e->getCode());
         }
-        $command->approve([(string) $b->ID], ['user' => (string) self::EDITOR]);
+        // A command-level `user` value is ignored: WP-CLI never passes one.
+        try {
+            $command->approve([(string) $b->ID], ['user' => (string) self::EDITOR]);
+            $this->fail('only the WP-CLI user reviews');
+        } catch (\WpCliExit $e) {
+            $this->assertSame(1, $e->getCode());
+        }
+        \WpStub::$currentUser = self::EDITOR;
+        $command->approve([(string) $b->ID], []);
         $this->assertSame(Status::APPROVED, $this->record($b->ID)->status);
     }
 

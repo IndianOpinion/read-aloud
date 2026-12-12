@@ -701,7 +701,7 @@ post, and returns a `WP_Error` with a stable code on refusal.
 | `run [--max=<n>] [--time=<s>]` | Process the queue now |
 | `backfill [--category=<slug>] [--after=<date>] [--before=<date>] [--limit=<n>] [--outdated] [--dry-run]` | 4.10 |
 | `cancel-backfill` | Remove queued backfill jobs |
-| `approve <post>...` / `reject <post>...` | Review from the terminal; `--user=<id>` required |
+| `approve <post>...` / `reject <post>...` | Review from the terminal as the reviewing user, given with WP-CLI's global `--user=<id\|login\|email>` (required) |
 | `remove <post>...` | 4.13 case 98 |
 | `pause` / `resume` | Kill switch setting |
 | `clear-hold` | Clear the account hold |

@@ -14,5 +14,5 @@ case "${code:-0}" in
   5) echo "account hold: check the key, then: wp read-aloud clear-hold" ;;
   *) exit "${code}" ;;
 esac
-wp read-aloud approve 123 --user=1          # after listening
+wp read-aloud approve 123 --user=1          # after listening; --user is WP-CLI's global flag
 wp read-aloud usage --days=7

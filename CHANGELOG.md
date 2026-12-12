@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `wp read-aloud approve` and `reject` no longer register their own `--user`
+  argument, which clashed with WP-CLI's global `--user`, so the documented
+  `--user=<id>` never reached the command and every `wp read-aloud` call
+  printed two warnings. The reviewer is now the WP-CLI user (#16).
+
+### Fixed
+
 - Cap ledger: a reservation's day-row charge and its claim row are written
   in one transaction, and a failed claim insert takes the charge back and
   returns no reservation. Before, a crash between the two writes, or a

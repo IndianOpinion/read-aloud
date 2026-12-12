@@ -304,11 +304,36 @@ final class AdminTest extends TestCase
         $this->assertSame(0, $this->exitCode(fn () => $cli->clear_hold([], [])));
         $this->assertSame(0, $this->exitCode(fn () => $cli->run([], ['max' => '5', 'time' => '60'])));
         $this->assertSame(0, $this->exitCode(fn () => $cli->usage([], ['days' => '3'])));
-        $this->assertSame(0, $this->exitCode(fn () => $cli->reject([(string) $post->ID], ['user' => (string) self::EDITOR])));
+        \WpStub::$currentUser = self::EDITOR;
+        $this->assertSame(0, $this->exitCode(fn () => $cli->reject([(string) $post->ID], [])));
+        \WpStub::$currentUser = 0;
         $this->assertSame(0, $this->exitCode(fn () => $cli->remove([(string) $post->ID], [])));
         $this->assertSame(0, $this->exitCode(fn () => $cli->verify([], [])));
         $this->assertSame(0, $this->exitCode(fn () => $cli->prune([], ['dry-run' => true])));
         $this->assertSame(0, $this->exitCode(fn () => $cli->cancel_backfill([], [])));
         $this->assertSame(0, $this->exitCode(fn () => $cli->backfill([], ['dry-run' => true])));
+    }
+
+    /**
+     * WP-CLI reads each subcommand's synopsis from its docblock. A synopsis
+     * that names a global argument (such as --user) is consumed by WP-CLI
+     * itself, so the command never receives it and every invocation warns.
+     */
+    public function testCliSynopsesRegisterNoGlobalArgument(): void
+    {
+        $globals = ['path', 'url', 'ssh', 'http', 'user', 'skip-plugins', 'skip-themes', 'skip-packages', 'require', 'exec', 'context', 'color', 'no-color', 'debug', 'prompt', 'quiet'];
+        $checked = 0;
+        foreach ((new \ReflectionClass(Command::class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            $doc = (string) $method->getDocComment();
+            if ($method->isConstructor() || !str_contains($doc, '## OPTIONS')) {
+                continue;
+            }
+            $checked++;
+            preg_match_all('/^\s*\*\s*\[?--([a-z][a-z-]*)/m', $doc, $matches);
+            foreach ($matches[1] as $name) {
+                $this->assertNotContains($name, $globals, sprintf('%s registers the WP-CLI global --%s', $method->getName(), $name));
+            }
+        }
+        $this->assertGreaterThan(5, $checked);
     }
 }
