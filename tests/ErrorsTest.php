@@ -11,6 +11,8 @@ use IndianOpinion\ReadAloud\Exception\InvalidAudioException;
 use IndianOpinion\ReadAloud\Exception\RateLimitedException;
 use IndianOpinion\ReadAloud\Exception\RejectedTextException;
 use IndianOpinion\ReadAloud\Exception\TransientProviderException;
+use IndianOpinion\ReadAloud\Admin\StatusPage;
+use IndianOpinion\ReadAloud\Plugin;
 use IndianOpinion\ReadAloud\Storage\ChunkCache;
 
 /**
@@ -188,5 +190,45 @@ final class ErrorsTest extends TestCase
         mkdir($locked . '/read-aloud/.chunks/.htaccess');
         $closed = ChunkCache::locate(true, null, null, $locked . '/read-aloud');
         $this->assertFalse($closed->enabled(), 'no deny file, no cache');
+    }
+
+    /**
+     * Issue 19: the nginx rule the plugin prints and the README documents
+     * names the folder the uploads fallback really creates.
+     */
+    public function testNginxRuleMatchesTheFallbackFolder(): void
+    {
+        $inside = ChunkCache::locate(true, null, null, Plugin::pluginUploadsDir());
+        $this->assertTrue($inside->enabled());
+        $this->assertFalse($inside->isOutsideWebRoot());
+        $relative = substr((string) $inside->directory(), strlen(rtrim($this->uploads, '/')));
+        $this->assertSame('/read-aloud/.chunks', $relative);
+
+        $rule = Plugin::chunkCacheNginxRule();
+        $this->assertSame('location ^~ /wp-content/uploads' . $relative . '/ { deny all; }', $rule);
+        $this->assertSame(
+            'location ^~ /blog/wp-content/uploads/sites/3/read-aloud/.chunks/ { deny all; }',
+            Plugin::chunkCacheNginxRule('/blog/wp-content/uploads/sites/3/')
+        );
+
+        $readme = (string) file_get_contents(dirname(__DIR__) . '/README.md');
+        $this->assertStringContainsString(Plugin::chunkCacheNginxRule('/wp-content/uploads'), $readme);
+    }
+
+    /** Issue 19: the status screen says where the cache is and prints the rule. */
+    public function testStatusReportsChunkCacheAndNginxRule(): void
+    {
+        $this->assertSame(['location' => 'outside-web-root', 'nginx_rule' => null], $this->plugin->statusData()['chunk_cache']);
+
+        $property = new \ReflectionProperty(Plugin::class, 'cache');
+        $property->setValue($this->plugin, ChunkCache::locate(true, null, null, Plugin::pluginUploadsDir()));
+        $status = $this->plugin->statusData()['chunk_cache'];
+        $this->assertSame('uploads', $status['location']);
+        $this->assertSame(Plugin::chunkCacheNginxRule(), $status['nginx_rule']);
+        $html = (new StatusPage($this->plugin))->html();
+        $this->assertStringContainsString('<code>' . esc_html(Plugin::chunkCacheNginxRule()) . '</code>', $html);
+
+        $property->setValue($this->plugin, ChunkCache::locate(false, null, null, Plugin::pluginUploadsDir()));
+        $this->assertSame(['location' => 'off', 'nginx_rule' => null], $this->plugin->statusData()['chunk_cache']);
     }
 }

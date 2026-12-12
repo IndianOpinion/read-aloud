@@ -94,9 +94,11 @@ open questions (section 13).
    deny files, failing closed.** Order: `READ_ALOUD_CHUNK_DIR` or the
    `read_aloud_chunk_dir` filter; then a `read-aloud-chunks` directory beside
    the WordPress root, used only when home and site URLs have no path (so
-   that parent is not web-served); then `uploads/read-aloud/.chunks/` with
-   `.htaccess`, `web.config` and `index.html`. If those cannot be written the
-   chunk cache is off.
+   that parent is not web-served); then `<uploads>/read-aloud/.chunks/` (on
+   multisite `<uploads>/sites/<id>/read-aloud/.chunks/`) with `.htaccess`,
+   `web.config` and `index.html`. If those cannot be written the chunk cache
+   is off. nginx reads none of those files: the status screen and
+   `wp read-aloud status` print the exact `location` rule for the site.
 8. **The cap day follows the site's time zone.** `Days` uses `wp_timezone()`;
    capped work moves to 00:05 local time the next day. This replaces the
    PRD's UTC day.

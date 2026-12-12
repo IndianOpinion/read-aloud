@@ -20,6 +20,9 @@ use IndianOpinion\ReadAloud\Exception\StorageException;
  */
 final class ChunkCache
 {
+    /** Folder name of the fallback cache inside the plugin's uploads folder. */
+    public const UPLOADS_SUBDIR = '.chunks';
+
     public const DENY_FILES = [
         '.htaccess' => "# Written by read-aloud. Chunk audio is private working data.\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n",
         'web.config' => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration><system.webServer><authorization><deny users=\"*\" /></authorization></system.webServer></configuration>\n",
@@ -36,8 +39,10 @@ final class ChunkCache
      *
      * @param string|null $override Operator-chosen directory (constant or filter).
      * @param string|null $outsideCandidate A directory outside the web root, or null when none is known.
+     * @param string $pluginUploadsDir The plugin's own uploads folder (`<uploads>/read-aloud`); the
+     *     fallback cache is its `.chunks` subfolder.
      */
-    public static function locate(bool $enabled, ?string $override, ?string $outsideCandidate, string $uploadsDir): self
+    public static function locate(bool $enabled, ?string $override, ?string $outsideCandidate, string $pluginUploadsDir): self
     {
         if (!$enabled) {
             return new self(null);
@@ -54,7 +59,7 @@ final class ChunkCache
                 return new self($outsideCandidate, true);
             }
         }
-        $inside = rtrim($uploadsDir, '/') . '/.chunks';
+        $inside = rtrim($pluginUploadsDir, '/') . '/' . self::UPLOADS_SUBDIR;
         if (!self::ensureDir($inside)) {
             return new self(null);
         }

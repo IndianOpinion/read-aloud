@@ -78,6 +78,9 @@ final class Command
                 $value = $data[$key] ?? '';
                 $rows[] = ['key' => $key, 'value' => is_bool($value) ? ($value ? 'yes' : 'no') : (is_scalar($value) ? (string) $value : (string) json_encode($value))];
             }
+            foreach ((array) $data['chunk_cache'] as $key => $value) {
+                $rows[] = ['key' => 'chunk_cache_' . $key, 'value' => (string) $value];
+            }
             foreach ((array) $data['today'] as $key => $value) {
                 $rows[] = ['key' => 'today_' . $key, 'value' => is_scalar($value) ? (string) $value : (string) json_encode($value)];
             }
