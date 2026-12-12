@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Deleting a site on a multisite network now drops its
+  `read_aloud_claims`, `read_aloud_days` and `read_aloud_locks` tables
+  (through `wpmu_drop_tables`) and removes its chunk folders outside uploads
+  (on `wp_uninitialize_site`). Network uninstall also clears chunk folders
+  left by sites deleted earlier (#24).
+
+### Fixed
+
 - Cap ledger: a reservation's day-row charge and its claim row are written
   in one transaction, and a failed claim insert takes the charge back and
   returns no reservation. Before, a crash between the two writes, or a

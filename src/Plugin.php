@@ -159,8 +159,7 @@ final class Plugin
         if ($this->cache === null) {
             $uploads = wp_upload_dir(null, false);
             $uploadsDir = rtrim((string) $uploads['basedir'], '/') . '/' . UploadsStore::DIR;
-            $override = defined('READ_ALOUD_CHUNK_DIR') ? (string) constant('READ_ALOUD_CHUNK_DIR') : null;
-            $override = apply_filters('read_aloud_chunk_dir', $override);
+            $override = self::chunkDirOverride();
             if (is_string($override) && $override !== '' && is_multisite()) {
                 // Post ids repeat across sites: each site gets its own folder.
                 $override = rtrim($override, '/') . '/site-' . get_current_blog_id();
@@ -174,6 +173,61 @@ final class Plugin
         }
 
         return $this->cache;
+    }
+
+    /** The operator's chunk directory (constant or filter), before any per-site suffix. */
+    private static function chunkDirOverride(): mixed
+    {
+        $override = defined('READ_ALOUD_CHUNK_DIR') ? (string) constant('READ_ALOUD_CHUNK_DIR') : null;
+
+        return apply_filters('read_aloud_chunk_dir', $override);
+    }
+
+    /**
+     * Multisite: when a site is deleted, drop its ledger tables with core's
+     * own tables. Core drops only the tables this filter lists.
+     *
+     * @param array<int|string, string> $tables
+     * @return array<int|string, string>
+     */
+    public static function onDropTables(array $tables, int $siteId = 0): array
+    {
+        global $wpdb;
+        if (!$wpdb instanceof \wpdb || $siteId <= 0) {
+            return $tables;
+        }
+        $prefix = $wpdb->get_blog_prefix($siteId);
+        foreach (WpdbLedger::TABLES as $table) {
+            if (!in_array($prefix . $table, $tables, true)) {
+                $tables[] = $prefix . $table;
+            }
+        }
+
+        return $tables;
+    }
+
+    /**
+     * Multisite: when a site is deleted, remove its chunk cache folders that
+     * live outside uploads (core removes the site's uploads). Only the
+     * `site-<id>` folders the plugin created are touched.
+     */
+    public static function onUninitializeSite(mixed $site): void
+    {
+        $siteId = is_object($site) && isset($site->blog_id) ? (int) $site->blog_id : (is_numeric($site) ? (int) $site : 0);
+        if ($siteId <= 0) {
+            return;
+        }
+        $bases = [];
+        if (defined('ABSPATH')) {
+            $bases[] = dirname(rtrim((string) constant('ABSPATH'), '/')) . '/read-aloud-chunks';
+        }
+        $override = self::chunkDirOverride();
+        if (is_string($override) && $override !== '') {
+            $bases[] = rtrim($override, '/');
+        }
+        foreach ($bases as $base) {
+            Uninstaller::removeTree($base . '/site-' . $siteId);
+        }
     }
 
     /**
@@ -303,6 +357,8 @@ final class Plugin
         add_action('trashed_post', [$this, 'onStatusHook']);
         add_action('untrashed_post', [$this, 'onStatusHook']);
         add_action('before_delete_post', [$this, 'onDelete']);
+        add_filter('wpmu_drop_tables', [self::class, 'onDropTables'], 10, 2);
+        add_action('wp_uninitialize_site', [self::class, 'onUninitializeSite']);
         add_action('shutdown', [$this, 'flushDeferred']);
 
         add_action(Dispatcher::CRON_HOOK, [$this, 'onJob']);

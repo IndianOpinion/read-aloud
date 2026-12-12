@@ -7,6 +7,8 @@ namespace IndianOpinion\ReadAloud\Tests;
 use IndianOpinion\ReadAloud\Cli\Command;
 use IndianOpinion\ReadAloud\Data\Records;
 use IndianOpinion\ReadAloud\Data\Status;
+use IndianOpinion\ReadAloud\Uninstaller;
+use IndianOpinion\ReadAloud\Tests\Support\MemoryLedger;
 use IndianOpinion\ReadAloud\Plugin;
 use IndianOpinion\ReadAloud\Storage\AudioStore;
 use IndianOpinion\ReadAloud\Tests\Support\FakeStore;
@@ -155,5 +157,52 @@ final class LifecycleTest extends TestCase
         $post = $this->approvedPost();
         $this->assertCount(1, array_filter($store->calls, fn (string $c): bool => str_starts_with($c, 'put:')));
         $this->assertStringContainsString('https://cdn.example.test/audio/', read_aloud_player($post->ID));
+    }
+
+    /**
+     * Issue 24: deleting a site drops its ledger tables with core's and
+     * removes its chunk folders outside uploads; other sites keep theirs.
+     */
+    public function testSiteDeletionRemovesItsTablesAndChunks(): void
+    {
+        \WpStub::$multisite = true;
+        \WpStub::$sites = [1, 2, 3];
+        $GLOBALS['wpdb'] = new \wpdb();
+        $this->plugin->register(READ_ALOUD_FILE);
+
+        $core = ['wp_3_posts', 'wp_3_options'];
+        $tables = apply_filters('wpmu_drop_tables', $core, 3);
+        $this->assertSame(['wp_3_posts', 'wp_3_options', 'wp_3_read_aloud_days', 'wp_3_read_aloud_claims', 'wp_3_read_aloud_locks'], $tables);
+        $this->assertNotContains('wp_read_aloud_days', $tables, 'the main site keeps its tables');
+        $this->assertNotContains('wp_2_read_aloud_days', $tables);
+
+        $base = dirname(rtrim(ABSPATH, '/')) . '/read-aloud-chunks';
+        $override = $this->dir . '/operator-chunks';
+        add_filter('read_aloud_chunk_dir', fn (): string => $override);
+        foreach ([$base, $override] as $root) {
+            foreach ([2, 3] as $site) {
+                mkdir($root . '/site-' . $site . '/7', 0775, true);
+                file_put_contents($root . '/site-' . $site . '/7/chunk.mp3', 'x');
+            }
+        }
+        do_action('wp_uninitialize_site', (object) ['blog_id' => 3]);
+        foreach ([$base, $override] as $root) {
+            $this->assertDirectoryDoesNotExist($root . '/site-3');
+            $this->assertFileExists($root . '/site-2/7/chunk.mp3');
+        }
+        $this->assertDirectoryExists($override, 'the operator folder itself stays');
+        unset($GLOBALS['wpdb']);
+    }
+
+    /** Issue 24: uninstall on a network also clears chunk folders of sites deleted earlier. */
+    public function testNetworkUninstallClearsOrphanedChunkFolders(): void
+    {
+        \WpStub::$multisite = true;
+        \WpStub::$sites = [1, 2];
+        $orphan = dirname(rtrim(ABSPATH, '/')) . '/read-aloud-chunks/site-9/7';
+        mkdir($orphan, 0775, true);
+        file_put_contents($orphan . '/chunk.mp3', 'x');
+        Uninstaller::run(fn () => new MemoryLedger());
+        $this->assertDirectoryDoesNotExist(dirname($orphan, 2));
     }
 }

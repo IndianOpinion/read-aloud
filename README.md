@@ -153,6 +153,8 @@ Implement `IndianOpinion\ReadAloud\Provider\SpeechProvider` (or extend `Abstract
 
 **Does a page view ever call the API?** Never. Rendering reads post meta only.
 
+**What is left behind when I delete a site on a network?** Nothing. With the plugin network-active, deleting a site drops its three ledger tables together with core's tables and removes its `site-<id>` chunk folders outside uploads; core removes its uploads. A plugin activated only on single sites is not loaded in network admin, so it cannot clean up there: network-uninstall it later and the uninstaller removes every site's data, including chunk folders of sites deleted before.
+
 ## Development
 
 ```sh

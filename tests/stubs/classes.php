@@ -148,7 +148,15 @@ class WP_Block
 class wpdb
 {
     public string $prefix = 'wp_';
+    public string $base_prefix = 'wp_';
     public int $rows_affected = 0;
+
+    public function get_blog_prefix(?int $blogId = null): string
+    {
+        $blogId ??= WpStub::$blog;
+
+        return $blogId > 1 ? $this->base_prefix . $blogId . '_' : $this->base_prefix;
+    }
     public string $options = 'wp_options';
 
     public function get_charset_collate(): string
