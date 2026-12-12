@@ -311,4 +311,54 @@ final class AdminTest extends TestCase
         $this->assertSame(0, $this->exitCode(fn () => $cli->cancel_backfill([], [])));
         $this->assertSame(0, $this->exitCode(fn () => $cli->backfill([], ['dry-run' => true])));
     }
+
+    /**
+     * Issue 18: every settings control has an accessible name, from a
+     * label for its id, a wrapping label with text, or aria-label; and ids
+     * are unique.
+     */
+    public function testSettingsFieldsAreLabelled(): void
+    {
+        $this->settings(['provider' => 'http']);
+        \WpStub::$currentUser = self::ADMIN;
+        $html = (new SettingsPage($this->plugin))->html();
+        $dom = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8"?><html><body>' . $html . '</body></html>');
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        $xpath = new \DOMXPath($dom);
+
+        $forText = [];
+        foreach ($xpath->query('//label[@for]') ?: [] as $label) {
+            if ($label instanceof \DOMElement) {
+                $forText[$label->getAttribute('for')] = trim($label->textContent);
+            }
+        }
+        $ids = [];
+        $checked = 0;
+        foreach ($xpath->query('//form//input[not(@type="hidden") and not(@type="submit")] | //form//select | //form//textarea') ?: [] as $field) {
+            if (!$field instanceof \DOMElement) {
+                continue;
+            }
+            $checked++;
+            $id = $field->getAttribute('id');
+            if ($id !== '') {
+                $this->assertNotContains($id, $ids, 'duplicate id ' . $id);
+                $ids[] = $id;
+            }
+            $name = trim($field->getAttribute('aria-label'));
+            if ($name === '' && $id !== '') {
+                $name = $forText[$id] ?? '';
+            }
+            for ($node = $field->parentNode; $name === '' && $node instanceof \DOMElement; $node = $node->parentNode) {
+                if ($node->nodeName === 'label') {
+                    $name = trim($node->textContent);
+                }
+            }
+            $this->assertNotSame('', $name, 'no accessible name for ' . $field->getAttribute('name'));
+        }
+        $this->assertGreaterThan(30, $checked);
+        $this->assertSame(2, $xpath->query('//fieldset/legend')->length, 'categories and post types are grouped');
+    }
 }

@@ -170,7 +170,7 @@ final class SettingsPage
         foreach ($labels as $id => $label) {
             $options .= '<option value="' . esc_attr($id) . '"' . selected($s['provider'], $id, false) . '>' . esc_html($label) . '</option>';
         }
-        $out .= $this->row(__('Provider', 'read-aloud'), '<select name="read_aloud[provider]">' . $options . '</select><p class="description">'
+        $out .= $this->row(__('Provider', 'read-aloud'), '<select id="read-aloud-provider" name="read_aloud[provider]">' . $options . '</select><p class="description">'
             . esc_html__('Post text is sent to this third-party service. Check its data terms before you turn it on. Only published posts are ever sent.', 'read-aloud') . '</p>');
         $out .= '</table>';
 
@@ -201,7 +201,7 @@ final class SettingsPage
         $out .= $this->row(__('Allowed post types', 'read-aloud'), $types);
         $out .= $this->row(__('Minimum length', 'read-aloud'), $this->number('min_chars', (int) $s['min_chars']));
         $out .= $this->row(__('Maximum length', 'read-aloud'), $this->number('max_chars', (int) $s['max_chars']));
-        $out .= $this->row(__('Skipped block types', 'read-aloud'), '<textarea name="read_aloud[skip_blocks]" rows="4" cols="60">' . esc_textarea(implode("\n", $settings->strings('skip_blocks'))) . '</textarea>');
+        $out .= $this->row(__('Skipped block types', 'read-aloud'), '<textarea id="read-aloud-skip-blocks" name="read_aloud[skip_blocks]" rows="4" cols="60">' . esc_textarea(implode("\n", $settings->strings('skip_blocks'))) . '</textarea>');
         $out .= $this->row(__('Tables', 'read-aloud'), $this->checkbox('keep_tables', (bool) $s['keep_tables'], __('Read tables (dropped by default).', 'read-aloud')));
         $out .= $this->row(__('Captions', 'read-aloud'), $this->checkbox('keep_captions', (bool) $s['keep_captions'], __('Read figure captions (dropped by default).', 'read-aloud')));
         $out .= $this->row(__('Intro line', 'read-aloud'), $this->text('intro', (string) $s['intro']));
@@ -209,9 +209,9 @@ final class SettingsPage
         $out .= '</table>';
 
         $out .= '<h2>' . esc_html__('Voices', 'read-aloud') . '</h2><table class="form-table" role="presentation">';
-        $out .= $this->row(__('Voice map', 'read-aloud'), '<textarea name="read_aloud[voice_map]" rows="4" cols="60">' . esc_textarea(Settings::voiceMapToText($settings->voiceMap())) . '</textarea><p class="description">'
+        $out .= $this->row(__('Voice map', 'read-aloud'), '<textarea id="read-aloud-voice-map" name="read_aloud[voice_map]" rows="4" cols="60">' . esc_textarea(Settings::voiceMapToText($settings->voiceMap())) . '</textarea><p class="description">'
             . esc_html__('One per line: locale | voice | model | speed | format. Example: en-GB | narrator-1 | | 1.0 | mp3', 'read-aloud') . '</p>');
-        $out .= $this->row(__('Pronunciation lexicon', 'read-aloud'), '<textarea name="read_aloud[lexicon]" rows="4" cols="60">' . esc_textarea(Settings::lexiconToText($settings->lexiconEntries())) . '</textarea><p class="description">'
+        $out .= $this->row(__('Pronunciation lexicon', 'read-aloud'), '<textarea id="read-aloud-lexicon" name="read_aloud[lexicon]" rows="4" cols="60">' . esc_textarea(Settings::lexiconToText($settings->lexiconEntries())) . '</textarea><p class="description">'
             . esc_html__('One per line: written = spoken. Add (i) at the end for a case-insensitive entry.', 'read-aloud') . '</p>');
         $out .= '</table>';
 
@@ -232,12 +232,12 @@ final class SettingsPage
         foreach (['before' => __('Before the content', 'read-aloud'), 'after' => __('After the content', 'read-aloud'), 'none' => __('Do not insert', 'read-aloud')] as $value => $label) {
             $insert .= '<option value="' . esc_attr($value) . '"' . selected($s['insert'], $value, false) . '>' . esc_html($label) . '</option>';
         }
-        $out .= $this->row(__('Insert player', 'read-aloud'), '<select name="read_aloud[insert]">' . $insert . '</select>');
+        $out .= $this->row(__('Insert player', 'read-aloud'), '<select id="read-aloud-insert" name="read_aloud[insert]">' . $insert . '</select>');
         $stale = '';
         foreach (['hide' => __('Hide the player until new audio is approved', 'read-aloud'), 'note' => __('Keep playing with a note', 'read-aloud')] as $value => $label) {
             $stale .= '<option value="' . esc_attr($value) . '"' . selected($s['stale_policy'], $value, false) . '>' . esc_html($label) . '</option>';
         }
-        $out .= $this->row(__('When the text changes', 'read-aloud'), '<select name="read_aloud[stale_policy]">' . $stale . '</select>');
+        $out .= $this->row(__('When the text changes', 'read-aloud'), '<select id="read-aloud-stale-policy" name="read_aloud[stale_policy]">' . $stale . '</select>');
         $out .= $this->row(__('Label', 'read-aloud'), $this->text('label', (string) $s['label'], __('Listen to this article', 'read-aloud')));
         $out .= $this->row(__('Disclosure', 'read-aloud'), $this->text('disclosure', (string) $s['disclosure'], __('Read by a synthetic voice.', 'read-aloud')) . '<p class="description">' . esc_html__('Empty uses the default line. The disclosure cannot be removed here.', 'read-aloud') . '</p>');
         $out .= $this->row(__('Speed buttons', 'read-aloud'), $this->checkbox('speed_buttons', (bool) $s['speed_buttons'], __('1x, 1.25x, 1.5x and 2x buttons (a small script).', 'read-aloud')));
@@ -277,27 +277,28 @@ final class SettingsPage
         $out = '<h3>' . esc_html($provider->label()) . '</h3><table class="form-table" role="presentation">';
         foreach ($provider->settingsFields() as $field) {
             $name = 'read_aloud[provider_fields][' . $field['key'] . ']';
+            $id = self::fieldId('field-' . $field['key']);
             $value = isset($values[$field['key']]) && is_scalar($values[$field['key']]) ? (string) $values[$field['key']] : (string) ($field['default'] ?? '');
             if ($field['secret']) {
                 $name = 'read_aloud[api_key]';
                 $disabled = $settings->keyFromConstant();
-                $html = '<input type="password" autocomplete="new-password" name="' . esc_attr($name) . '" value="" class="regular-text"' . ($disabled ? ' disabled' : '') . '>';
+                $html = '<input type="password" autocomplete="new-password" id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" value="" class="regular-text"' . ($disabled ? ' disabled' : '') . '>';
                 if ($disabled) {
                     $html .= '<p class="description">' . esc_html__('The key comes from READ_ALOUD_API_KEY.', 'read-aloud') . '</p>';
                 } elseif ($settings->hasSavedKey()) {
                     $html .= '<p class="description">' . esc_html__('A key is saved. Leave empty to keep it.', 'read-aloud') . '</p>';
                 }
             } elseif ($field['type'] === 'textarea') {
-                $html = '<textarea name="' . esc_attr($name) . '" rows="5" cols="60" class="code">' . esc_textarea($value) . '</textarea>';
+                $html = '<textarea id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" rows="5" cols="60" class="code">' . esc_textarea($value) . '</textarea>';
             } elseif ($field['type'] === 'select') {
-                $html = '<select name="' . esc_attr($name) . '">';
+                $html = '<select id="' . esc_attr($id) . '" name="' . esc_attr($name) . '">';
                 foreach ($field['options'] ?? [] as $optionValue => $optionLabel) {
                     $html .= '<option value="' . esc_attr((string) $optionValue) . '"' . selected($value, (string) $optionValue, false) . '>' . esc_html($optionLabel) . '</option>';
                 }
                 $html .= '</select>';
             } else {
                 $type = $field['type'] === 'url' ? 'url' : ($field['type'] === 'number' ? 'number' : 'text');
-                $html = '<input type="' . $type . '" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '" class="regular-text">';
+                $html = '<input type="' . $type . '" id="' . esc_attr($id) . '" name="' . esc_attr($name) . '" value="' . esc_attr($value) . '" class="regular-text">';
             }
             if (!empty($field['help'])) {
                 $html .= '<p class="description">' . esc_html($field['help']) . '</p>';
@@ -308,23 +309,42 @@ final class SettingsPage
         return $out . '</table>';
     }
 
+    /** A stable element id for a settings key. */
+    private static function fieldId(string $key): string
+    {
+        return 'read-aloud-' . (string) preg_replace('/[^a-z0-9-]+/', '-', strtolower($key));
+    }
+
+    /**
+     * One settings row. The row label names its control: a single control
+     * gets `<label for>` on its id; a group of checkboxes goes in a fieldset
+     * whose legend is the row label, and each box keeps its own label.
+     */
     private function row(string $label, string $control): string
     {
+        $count = preg_match_all('/<(?:input|select|textarea)\b(?![^>]*type="hidden")[^>]*>/', $control, $controls);
+        if ($count === 1 && preg_match('/\bid="([^"]+)"/', $controls[0][0], $id) === 1) {
+            return '<tr><th scope="row"><label for="' . esc_attr($id[1]) . '">' . esc_html($label) . '</label></th><td>' . $control . '</td></tr>';
+        }
+        if ($count > 1) {
+            $control = '<fieldset><legend class="screen-reader-text"><span>' . esc_html($label) . '</span></legend>' . $control . '</fieldset>';
+        }
+
         return '<tr><th scope="row">' . esc_html($label) . '</th><td>' . $control . '</td></tr>';
     }
 
     private function checkbox(string $key, bool $checked, string $label): string
     {
-        return '<label><input type="checkbox" name="read_aloud[' . esc_attr($key) . ']" value="1"' . checked($checked, true, false) . '> ' . esc_html($label) . '</label>';
+        return '<label><input type="checkbox" id="' . esc_attr(self::fieldId($key)) . '" name="read_aloud[' . esc_attr($key) . ']" value="1"' . checked($checked, true, false) . '> ' . esc_html($label) . '</label>';
     }
 
     private function number(string $key, int $value): string
     {
-        return '<input type="number" name="read_aloud[' . esc_attr($key) . ']" value="' . esc_attr((string) $value) . '" class="small-text">';
+        return '<input type="number" id="' . esc_attr(self::fieldId($key)) . '" name="read_aloud[' . esc_attr($key) . ']" value="' . esc_attr((string) $value) . '" class="small-text">';
     }
 
     private function text(string $key, string $value, string $placeholder = ''): string
     {
-        return '<input type="text" name="read_aloud[' . esc_attr($key) . ']" value="' . esc_attr($value) . '" placeholder="' . esc_attr($placeholder) . '" class="regular-text">';
+        return '<input type="text" id="' . esc_attr(self::fieldId($key)) . '" name="read_aloud[' . esc_attr($key) . ']" value="' . esc_attr($value) . '" placeholder="' . esc_attr($placeholder) . '" class="regular-text">';
     }
 }
