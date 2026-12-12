@@ -737,7 +737,7 @@ registered with `show_in_rest` false; the REST routes in 5.5 expose them.
 
 Default location: `<uploads base>/read-aloud/<yyyy>/<mm>/<post id>-<fingerprint>.<ext>`,
 where year and month are those of the post's publish date. The chunk cache
-lives in `<uploads base>/read-aloud/.chunks/<first two hex chars>/<chunk hash>.<ext>`
+lives in `<uploads base>/read-aloud/.chunks/<post id>/<chunk hash>.<ext>`
 with an `index.html` and a deny rule file, and the plugin documents that
 operators should block web access to `.chunks` on nginx. Temporary files
 are written in the target directory and renamed. Old files are deleted

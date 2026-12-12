@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The nginx rule for the chunk cache now matches every install: the status
+  screen and `wp read-aloud status` report where the cache lives and print
+  the exact rule for the site's uploads URL, and the README covers
+  subdirectory installs and multisite, where the old single rule denied
+  nothing (#19).
+
+### Fixed
+
 - Cap ledger: a reservation's day-row charge and its claim row are written
   in one transaction, and a failed claim insert takes the charge back and
   returns no reservation. Before, a crash between the two writes, or a

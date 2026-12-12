@@ -157,8 +157,6 @@ final class Plugin
     public function cache(): ChunkCache
     {
         if ($this->cache === null) {
-            $uploads = wp_upload_dir(null, false);
-            $uploadsDir = rtrim((string) $uploads['basedir'], '/') . '/' . UploadsStore::DIR;
             $override = defined('READ_ALOUD_CHUNK_DIR') ? (string) constant('READ_ALOUD_CHUNK_DIR') : null;
             $override = apply_filters('read_aloud_chunk_dir', $override);
             if (is_string($override) && $override !== '' && is_multisite()) {
@@ -169,11 +167,54 @@ final class Plugin
                 $this->settings()->bool('chunk_cache'),
                 is_string($override) ? $override : null,
                 self::outsideWebRoot(),
-                $uploadsDir
+                self::pluginUploadsDir()
             );
         }
 
         return $this->cache;
+    }
+
+    /** The plugin's folder under this site's uploads directory. */
+    public static function pluginUploadsDir(): string
+    {
+        $uploads = wp_upload_dir(null, false);
+
+        return rtrim((string) $uploads['basedir'], '/') . '/' . UploadsStore::DIR;
+    }
+
+    /**
+     * The nginx rule that denies web access to the chunk cache when it falls
+     * back to uploads. Apache and IIS read the deny files the cache writes;
+     * nginx needs this rule in the server block.
+     *
+     * @param string|null $uploadsUrlPath URL path of the uploads directory; this site's when null.
+     */
+    public static function chunkCacheNginxRule(?string $uploadsUrlPath = null): string
+    {
+        if ($uploadsUrlPath === null) {
+            $uploads = wp_upload_dir(null, false);
+            $uploadsUrlPath = (string) wp_parse_url((string) $uploads['baseurl'], PHP_URL_PATH);
+        }
+
+        return 'location ^~ ' . rtrim($uploadsUrlPath, '/') . '/' . UploadsStore::DIR . '/' . ChunkCache::UPLOADS_SUBDIR . '/ { deny all; }';
+    }
+
+    /**
+     * Where the chunk cache lives, without file system paths.
+     *
+     * @return array{location: string, nginx_rule: string|null}
+     */
+    public function chunkCacheStatus(): array
+    {
+        $cache = $this->cache();
+        if (!$cache->enabled()) {
+            return ['location' => 'off', 'nginx_rule' => null];
+        }
+        if ($cache->isOutsideWebRoot()) {
+            return ['location' => 'outside-web-root', 'nginx_rule' => null];
+        }
+
+        return ['location' => 'uploads', 'nginx_rule' => self::chunkCacheNginxRule()];
     }
 
     /**
@@ -583,6 +624,7 @@ final class Plugin
             'counts' => $this->records()->countByStatus(),
             'saves_without_resynthesis' => array_sum(array_column($history, 'saves_skipped')),
             'events' => $this->log()->recent(50),
+            'chunk_cache' => $this->chunkCacheStatus(),
         ];
     }
 }

@@ -115,7 +115,15 @@ With gen-queue active, jobs run through it as type `read-aloud.generate`. gen-qu
 
 The `http` adapter never follows redirects, refuses an endpoint host if any of its addresses is private, loopback, link-local, carrier-grade NAT or otherwise reserved (IPv4 and IPv6), and pins the connection to the address it checked. `read_aloud_allow_local_endpoint` turns that off for a self-hosted engine on your own network.
 
-The chunk cache lives outside the web root when WordPress is installed at the site root (a `read-aloud-chunks` directory beside it). Otherwise it lives in `uploads/read-aloud/.chunks/` with deny files for Apache and IIS; on nginx add `location ^~ /wp-content/uploads/read-aloud/.chunks/ { deny all; }`. If the deny files cannot be written, the chunk cache is turned off.
+The chunk cache lives outside the web root when WordPress is installed at the site root (a `read-aloud-chunks` directory beside it, or the `READ_ALOUD_CHUNK_DIR` directory). Otherwise, for example when WordPress lives in a subdirectory, it falls back to the `.chunks` folder inside the plugin's uploads folder, `<uploads>/read-aloud/.chunks/`, with deny files for Apache and IIS. If the deny files cannot be written, the chunk cache is turned off.
+
+nginx ignores those deny files. Tools > Read aloud and `wp read-aloud status` say where the cache is and, when it is inside uploads, print the exact rule for your site. With the default uploads location the rule is:
+
+```nginx
+location ^~ /wp-content/uploads/read-aloud/.chunks/ { deny all; }
+```
+
+The path follows your uploads URL: a WordPress in `/blog/` needs `/blog/wp-content/uploads/read-aloud/.chunks/`, and each multisite subsite has its own uploads folder (`/wp-content/uploads/sites/<id>/read-aloud/.chunks/`). For a whole network, one regular-expression rule placed before any other regular-expression location covers every site: `location ~ /read-aloud/\.chunks/ { deny all; }`. Check it with a request for any file under the folder: the answer must be 403.
 
 ## Hooks
 

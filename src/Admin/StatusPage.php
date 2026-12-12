@@ -62,6 +62,17 @@ final class StatusPage
             $out .= '<p><strong>' . esc_html__('Account hold:', 'read-aloud') . '</strong> ' . esc_html__('none', 'read-aloud') . '</p>';
         }
 
+        $chunks = (array) $data['chunk_cache'];
+        $where = [
+            'off' => __('off', 'read-aloud'),
+            'outside-web-root' => __('outside the web root', 'read-aloud'),
+            'uploads' => __('inside uploads, protected by deny files on Apache and IIS', 'read-aloud'),
+        ];
+        $out .= '<p><strong>' . esc_html__('Chunk cache:', 'read-aloud') . '</strong> ' . esc_html($where[(string) $chunks['location']] ?? (string) $chunks['location']) . '</p>';
+        if (is_string($chunks['nginx_rule'])) {
+            $out .= '<p>' . esc_html__('On nginx, add this rule to the server block so chunk audio is not web-readable:', 'read-aloud') . ' <code>' . esc_html($chunks['nginx_rule']) . '</code></p>';
+        }
+
         $out .= '<h2>' . esc_html(sprintf(__('Today (%s)', 'read-aloud'), (string) $today['day'])) . '</h2><table class="widefat striped"><thead><tr><th>'
             . esc_html__('Cap', 'read-aloud') . '</th><th>' . esc_html__('Used', 'read-aloud') . '</th><th>' . esc_html__('Limit', 'read-aloud') . '</th></tr></thead><tbody>';
         $out .= '<tr><td>' . esc_html__('Characters', 'read-aloud') . '</td><td>' . esc_html(number_format((int) $today['chars'])) . ' (+' . esc_html(number_format((int) $today['reserved_chars'])) . ' ' . esc_html__('reserved', 'read-aloud') . ')</td><td>' . esc_html(number_format((int) $caps['chars'])) . '</td></tr>';
