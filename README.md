@@ -125,7 +125,7 @@ Filters: `read_aloud_is_eligible`, `read_aloud_post_locale`, `read_aloud_spoken_
 
 Functions: `read_aloud_player()`, `read_aloud_get()`, `read_aloud_is_eligible()`, `read_aloud_spoken_text()`, `read_aloud_queue()`, `read_aloud_enabled()`, `read_aloud_usage()`.
 
-REST (`read-aloud/v1`): `GET /posts/<id>`, `POST /posts/<id>/generate`, `POST /posts/<id>/approve`, `POST /posts/<id>/reject`, `POST /posts/<id>/setting`, `DELETE /posts/<id>/audio`, `GET /status`. Write routes need `edit_post` on that post and the REST nonce.
+REST (`read-aloud/v1`): `GET /posts/<id>`, `POST /posts/<id>/generate`, `POST /posts/<id>/approve`, `POST /posts/<id>/reject`, `POST /posts/<id>/setting`, `DELETE /posts/<id>/audio`, `GET /status`. Write routes need `edit_post` on that post and the REST nonce. A post the caller cannot read (draft, scheduled, pending, private or trashed) answers with the same 404 as a missing id.
 
 ## WP-CLI
 

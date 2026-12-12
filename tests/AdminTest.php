@@ -311,4 +311,46 @@ final class AdminTest extends TestCase
         $this->assertSame(0, $this->exitCode(fn () => $cli->cancel_backfill([], [])));
         $this->assertSame(0, $this->exitCode(fn () => $cli->backfill([], ['dry-run' => true])));
     }
+
+    /**
+     * Issue 22: a draft, scheduled, private or trashed post answers like a
+     * missing id for a caller who cannot read it, on every route.
+     */
+    public function testRestDoesNotRevealHiddenPosts(): void
+    {
+        $routes = new Routes($this->plugin);
+        $missing = 999999;
+        $published = $this->approvedPost();
+        \WpStub::$currentUser = 0;
+
+        $answer = static function ($result): array {
+            return $result instanceof \WP_Error
+                ? ['error', $result->get_error_code(), $result->get_error_data()]
+                : ['ok', $result instanceof \WP_REST_Response ? $result->get_data() : $result];
+        };
+        $notFound = $answer($routes->getPost($this->request('GET', $missing, false)));
+        $this->assertSame(['error', 'read_aloud_not_found', ['status' => 404]], $notFound);
+        $this->assertTrue($answer($routes->getPost($this->request('GET', $published->ID, false)))[1]['ready']);
+
+        foreach (['future', 'draft', 'pending', 'private', 'trash'] as $status) {
+            $hidden = $this->post(['post_status' => $status, 'post_title' => 'Hidden ' . $status]);
+            foreach ([0, self::READER] as $user) {
+                \WpStub::$currentUser = $user;
+                $this->assertSame($notFound, $answer($routes->getPost($this->request('GET', $hidden->ID, false))), $status . ' GET as ' . $user);
+                foreach ([true, false] as $nonce) {
+                    $this->assertSame(
+                        $answer($routes->canWritePost($this->request('POST', $missing, $nonce))),
+                        $answer($routes->canWritePost($this->request('POST', $hidden->ID, $nonce))),
+                        $status . ' POST as ' . $user . ($nonce ? ' with' : ' without') . ' nonce'
+                    );
+                }
+            }
+            \WpStub::$currentUser = self::EDITOR;
+            $this->assertInstanceOf(\WP_REST_Response::class, $routes->getPost($this->request('GET', $hidden->ID, false)), 'an editor still sees it');
+            \WpStub::$currentUser = 0;
+        }
+
+        $protected = $this->post(['post_password' => 'secret']);
+        $this->assertSame(['ok', ['ready' => false, 'url' => null, 'mime' => null, 'duration' => null]], $answer($routes->getPost($this->request('GET', $protected->ID, false))), 'a password post is public, its audio is not');
+    }
 }
