@@ -7,10 +7,12 @@ namespace IndianOpinion\ReadAloud\Review;
 use IndianOpinion\ReadAloud\Clock\Clock;
 use IndianOpinion\ReadAloud\Data\Records;
 use IndianOpinion\ReadAloud\Data\Status;
+use IndianOpinion\ReadAloud\Exception\StorageException;
 use IndianOpinion\ReadAloud\Jobs\Queue;
 use IndianOpinion\ReadAloud\Settings\Settings;
 use IndianOpinion\ReadAloud\Storage\AudioStore;
 use IndianOpinion\ReadAloud\Storage\ChunkCache;
+use IndianOpinion\ReadAloud\Storage\MovableStore;
 use IndianOpinion\ReadAloud\Support\EventLog;
 
 /**
@@ -151,6 +153,106 @@ final class Review
         $this->records->delete($postId);
         delete_post_meta($postId, Records::META_MODE);
         $this->log->add('purged', $postId);
+    }
+
+    /**
+     * Withdraw the public audio URL of a post that stopped being public.
+     *
+     * The player and REST already hide audio for a post that is not
+     * published or has a password, but the file sat at a URL every reader
+     * of the public post was given. When the post leaves public view, files
+     * kept for the grace period are deleted and the approved file moves to a
+     * new random key in the same folder, so the old URL stops serving it.
+     * The audio is kept: when the post is public again the player uses the
+     * new URL, with no synthesis and no new review. A store that cannot move
+     * files has the approved file deleted, and the next publish generates it
+     * again for review. The pending file was never public and stays.
+     *
+     * Runs once per withdrawal (`withdrawn_at`); publishing again resets it.
+     * The `read_aloud_withdraw_hidden_audio` filter (default true) turns it
+     * off for a post. `read_aloud_audio_withdrawn` fires with the post id,
+     * the withdrawn URLs and `moved` or `deleted`, so a CDN that caches audio
+     * can purge them.
+     *
+     * @return bool True when a file was moved or deleted.
+     */
+    public function syncVisibility(int $postId): bool
+    {
+        $post = get_post($postId);
+        if (!$post instanceof \WP_Post || !$this->records->exists($postId)) {
+            return false;
+        }
+        $record = $this->records->get($postId);
+        if ($post->post_status === 'publish' && $post->post_password === '') {
+            if ((int) $record['withdrawn_at'] > 0) {
+                $record['withdrawn_at'] = 0;
+                $this->records->save($postId, $record);
+            }
+            return false;
+        }
+        if ((int) $record['withdrawn_at'] > 0 || !(bool) apply_filters('read_aloud_withdraw_hidden_audio', true, $postId)) {
+            return false;
+        }
+
+        $changed = false;
+        $withdrawn = [];
+        foreach (is_array($record['previous']) ? $record['previous'] : [] as $previous) {
+            if (is_array($previous) && !empty($previous['file_key']) && $this->store->delete((string) $previous['file_key'])) {
+                $withdrawn[] = $this->store->url((string) $previous['file_key']);
+                $changed = true;
+            }
+        }
+        $record['previous'] = [];
+
+        $oldKey = (string) $record['file_key'];
+        $action = 'none';
+        if ($oldKey !== '' && $this->store->exists($oldKey)) {
+            $withdrawn[] = $record['file_url'] !== '' ? (string) $record['file_url'] : $this->store->url($oldKey);
+            $moved = null;
+            if ($this->store instanceof MovableStore) {
+                try {
+                    $moved = $this->store->move($oldKey, self::withdrawnKey($postId, $oldKey));
+                } catch (StorageException) {
+                    $moved = null;
+                }
+            }
+            if ($moved !== null) {
+                $record['file_key'] = $moved->key;
+                $record['file_url'] = $moved->url;
+                $action = 'moved';
+            } else {
+                // Fail closed: a file that cannot move is deleted.
+                $this->store->delete($oldKey);
+                foreach (['file_key', 'file_url', 'mime', 'bytes', 'duration', 'fingerprint', 'content_hash', 'render_hash', 'generated_at', 'approved_by', 'approved_at', 'chunks'] as $field) {
+                    $record[$field] = Records::defaults()[$field];
+                }
+                if (!is_array($record['job'])) {
+                    $record['status'] = Queue::restingStatus($record);
+                }
+                $action = 'deleted';
+            }
+            $changed = true;
+        }
+
+        $record['withdrawn_at'] = $this->clock->now();
+        $this->records->save($postId, $record);
+        if ($changed) {
+            $this->log->add('withdrawn', $postId, ['file' => $action]);
+            // Purge these from a CDN that caches audio URLs.
+            do_action('read_aloud_audio_withdrawn', $postId, $withdrawn, $action);
+            $this->playerChanged($postId);
+        }
+
+        return $changed;
+    }
+
+    /** A fresh key in the same folder and shape as the old one. */
+    private static function withdrawnKey(int $postId, string $oldKey): string
+    {
+        $folder = dirname($oldKey);
+        $extension = (string) pathinfo($oldKey, PATHINFO_EXTENSION);
+
+        return ($folder === '.' ? '' : $folder . '/') . $postId . '-' . bin2hex(random_bytes(6)) . '.' . $extension;
     }
 
     /**

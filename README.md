@@ -109,6 +109,8 @@ location ^~ /wp-content/uploads/read-aloud/ {
 }
 ```
 
+When a post stops being public (made private, scheduled, moved to draft or trash, or given a password) the player and REST hide its audio at once, and the URL readers were given stops working: files kept for the grace period are deleted, and the approved file moves to a new random name in the same folder. The audio itself is kept, so publishing again shows the player with the new URL, with no synthesis and no new review. A custom store without `move()` (`MovableStore`) has the file deleted instead, and the next publish generates it again for review. The action `read_aloud_audio_withdrawn` passes the post id, the withdrawn URLs and `moved` or `deleted`: if your CDN caches audio for a year as above, purge those URLs there. `read_aloud_withdraw_hidden_audio` (default true) turns this off per post.
+
 After approval, rejection or a stale change the plugin calls `clean_post_cache()` and fires `read_aloud_player_changed` with the post id. Hook it to purge your page cache.
 
 With gen-queue active, jobs run through it as type `read-aloud.generate`. gen-queue runs nothing until its own daily cap is set (`wp gen-queue cap <amount>`), so set one, or deactivate gen-queue to stay on WP-Cron. With spend-meter (contract 1) active, every billed call is checked, recorded or released through its hooks; both the meter and this plugin's own caps must allow a call.
@@ -119,9 +121,9 @@ The chunk cache lives outside the web root when WordPress is installed at the si
 
 ## Hooks
 
-Actions: `read_aloud_queued`, `read_aloud_generated`, `read_aloud_approved`, `read_aloud_rejected`, `read_aloud_failed`, `read_aloud_player_changed`, `read_aloud_cap_warning`, `read_aloud_cap_reached`, `read_aloud_account_hold`, `read_aloud_kill_switch_changed`.
+Actions: `read_aloud_queued`, `read_aloud_generated`, `read_aloud_approved`, `read_aloud_rejected`, `read_aloud_failed`, `read_aloud_player_changed`, `read_aloud_cap_warning`, `read_aloud_cap_reached`, `read_aloud_account_hold`, `read_aloud_kill_switch_changed`, `read_aloud_audio_withdrawn`.
 
-Filters: `read_aloud_is_eligible`, `read_aloud_post_locale`, `read_aloud_spoken_text`, `read_aloud_skip_block_types`, `read_aloud_keep_shortcodes`, `read_aloud_max_chars`, `read_aloud_providers`, `read_aloud_store`, `read_aloud_chunk_dir`, `read_aloud_enabled`, `read_aloud_daily_caps`, `read_aloud_player_html`, `read_aloud_player_labels`, `read_aloud_allow_local_endpoint`, `read_aloud_capability`, `read_aloud_default_settings`.
+Filters: `read_aloud_is_eligible`, `read_aloud_post_locale`, `read_aloud_spoken_text`, `read_aloud_skip_block_types`, `read_aloud_keep_shortcodes`, `read_aloud_max_chars`, `read_aloud_providers`, `read_aloud_store`, `read_aloud_chunk_dir`, `read_aloud_enabled`, `read_aloud_daily_caps`, `read_aloud_player_html`, `read_aloud_player_labels`, `read_aloud_allow_local_endpoint`, `read_aloud_capability`, `read_aloud_default_settings`, `read_aloud_withdraw_hidden_audio`.
 
 Functions: `read_aloud_player()`, `read_aloud_get()`, `read_aloud_is_eligible()`, `read_aloud_spoken_text()`, `read_aloud_queue()`, `read_aloud_enabled()`, `read_aloud_usage()`.
 

@@ -143,6 +143,14 @@ open questions (section 13).
   so a second DNS answer cannot redirect it. Responses are capped at 64 MiB.
   `read_aloud_allow_local_endpoint` turns all of this off for a self-hosted
   engine.
+- **Withdrawal when a post stops being public.** Hiding the player is not
+  enough: the approved file sat at a URL every reader was given. When a post
+  with a record is saved, trashed or untrashed and is not `publish` without a
+  password, grace-period files are deleted and the approved file moves to a
+  new random key in the same folder (`MovableStore::move()`, implemented by
+  `UploadsStore`); a store without `move()` has it deleted. `withdrawn_at` on
+  the record makes this run once per withdrawal and resets on republish.
+  Case 96 still holds: restore plays the moved file with no synthesis.
 - **Keyed file names.** Fingerprints and chunk names are HMAC-SHA-256 with a
   random per-site secret (a non-autoloaded option created on first use), so
   nobody who knows the published text and the voice settings can work out

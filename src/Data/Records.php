@@ -66,6 +66,7 @@ final class Records
             'invalid_count' => 0,
             'other_errors' => 0,
             'reservation' => '',
+            'withdrawn_at' => 0,
         ];
     }
 

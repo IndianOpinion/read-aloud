@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Approved audio no longer stays downloadable at its public URL after the
+  post is made private, scheduled, unpublished, trashed or given a
+  password. Grace-period files are deleted and the approved file moves to a
+  new random name, so the old URL stops serving it; republishing plays it
+  again with no synthesis. New action `read_aloud_audio_withdrawn` (for CDN
+  purges) and filter `read_aloud_withdraw_hidden_audio` (#23).
+
 ### Fixed
 
 - Cap ledger: a reservation's day-row charge and its claim row are written

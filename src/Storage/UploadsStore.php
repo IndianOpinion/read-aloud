@@ -13,7 +13,7 @@ use IndianOpinion\ReadAloud\Exception\StorageException;
  * Files are written to a temporary name in the target directory and renamed
  * into place, so a reader never fetches a half-written file.
  */
-final class UploadsStore implements AudioStore
+final class UploadsStore implements MovableStore
 {
     public const DIR = 'read-aloud';
 
@@ -146,6 +146,29 @@ final class UploadsStore implements AudioStore
         $path = $this->baseDir . '/' . $key;
 
         return is_file($path) && unlink($path);
+    }
+
+    public function move(string $fromKey, string $toKey): StoredFile
+    {
+        $from = $this->path($fromKey);
+        $to = $this->path($toKey);
+        if (!is_file($from)) {
+            throw new StorageException('The audio file to move is missing.');
+        }
+        if (file_exists($to)) {
+            throw new StorageException('A file already exists under the new key; it will not be overwritten.');
+        }
+        $directory = dirname($to);
+        if (!is_dir($directory) && !wp_mkdir_p($directory)) {
+            throw new StorageException('The audio directory cannot be created.');
+        }
+        $this->guardListings($directory);
+        if (!rename($from, $to)) {
+            throw new StorageException('Moving the audio file failed.');
+        }
+        $bytes = filesize($to);
+
+        return new StoredFile($toKey, $this->url($toKey), $bytes === false ? 0 : $bytes);
     }
 
     public function size(string $key): ?int
