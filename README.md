@@ -131,6 +131,16 @@ REST (`read-aloud/v1`): `GET /posts/<id>`, `POST /posts/<id>/generate`, `POST /p
 
 `wp read-aloud status | generate | run | backfill | cancel-backfill | approve | reject | remove | pause | resume | clear-hold | usage | verify | prune | text`. Exit codes: 0 success, 1 error, 3 stopped by the kill switch, 4 stopped by a cap, 5 account hold. See `examples/cli.sh`.
 
+## Translations
+
+The text domain is `read-aloud`, loaded from the plugin's `languages/` folder. `languages/read-aloud.pot` is the template for every string in the plugin and the block editor script. To translate:
+
+1. Copy the template to `languages/read-aloud-<locale>.po` (for example `read-aloud-hi_IN.po`) and translate it with any PO editor.
+2. Compile it to `read-aloud-<locale>.mo` beside it. Most PO editors do this on save; otherwise `msgfmt` or `wp i18n make-mo languages`.
+3. For the editor panel and block, also run `wp i18n make-json languages --no-purge`, which writes the JSON files the editor script loads.
+
+The plugin is not on WordPress.org, so there are no automatic language packs. Translations placed in `wp-content/languages/plugins/` take precedence and survive updates.
+
 ## Writing an adapter
 
 Implement `IndianOpinion\ReadAloud\Provider\SpeechProvider` (or extend `AbstractProvider`) and register it. See `examples/custom-provider.php`. An adapter throws the plugin's exceptions: `TransientProviderException` (retried), `RateLimitedException`, `AccountException` (holds the whole site), `RejectedTextException` (not retried until the text changes), `ProviderConfigException`, `InvalidAudioException`.
@@ -158,6 +168,7 @@ Implement `IndianOpinion\ReadAloud\Provider\SpeechProvider` (or extend `Abstract
 ```sh
 composer install
 composer check   # phpcs, phpstan, phpunit
+composer make-pot  # after adding or changing a translatable string
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.

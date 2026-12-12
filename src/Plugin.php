@@ -370,6 +370,7 @@ final class Plugin
         load_plugin_textdomain('read-aloud', false, dirname(plugin_basename(READ_ALOUD_FILE)) . '/languages');
         wp_register_script(Player::SCRIPT, plugins_url('assets/player-speed.js', READ_ALOUD_FILE), [], self::VERSION, ['in_footer' => true, 'strategy' => 'defer']);
         wp_register_script('read-aloud-editor', plugins_url('assets/editor.js', READ_ALOUD_FILE), ['wp-plugins', 'wp-element', 'wp-components', 'wp-data', 'wp-api-fetch', 'wp-blocks', 'wp-i18n'], self::VERSION, true);
+        wp_set_script_translations('read-aloud-editor', 'read-aloud', dirname(READ_ALOUD_FILE) . '/languages');
         register_block_type(Player::BLOCK, [
             'api_version' => '3',
             'title' => __('Read aloud player', 'read-aloud'),

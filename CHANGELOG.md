@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `languages/read-aloud.pot`, the translation template for every string in
+  the plugin and the editor script, and `composer make-pot` to rebuild it
+  without WP-CLI. A test fails when the template falls behind the source.
+  The editor script now loads its translations with
+  `wp_set_script_translations()` (#17).
+
 ### Fixed
 
 - Cap ledger: a reservation's day-row charge and its claim row are written

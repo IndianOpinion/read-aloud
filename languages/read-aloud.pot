@@ -1,0 +1,596 @@
+# Copyright (C) Indian Opinion
+# This file is distributed under the same license as the Read Aloud plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: Read Aloud 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/IndianOpinion/read-aloud/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: read-aloud\n"
+
+#: read-aloud.php
+msgid "Read Aloud"
+msgstr ""
+
+#: read-aloud.php
+msgid "https://github.com/IndianOpinion/read-aloud"
+msgstr ""
+
+#: read-aloud.php
+msgid "Turns a post into an audio file once, through any text-to-speech API, after an editor approves it. Opt-in, capped, with a kill switch."
+msgstr ""
+
+#: read-aloud.php
+msgid "Indian Opinion"
+msgstr ""
+
+#: read-aloud.php
+msgid "https://indianopinion.org"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:43 src/Admin/SettingsPage.php:37 src/Admin/SettingsPage.php:38 src/Admin/SettingsPage.php:139 src/Admin/StatusPage.php:32 assets/editor.js:63 assets/editor.js:115
+msgid "Read aloud"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:89 assets/editor.js:68
+msgid "Audio for this post"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:90
+#, php-format
+msgid "Inherit (from categories: %s)"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:90 src/Admin/StatusPage.php:53
+msgid "on"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:90 src/Admin/StatusPage.php:53 src/Admin/StatusPage.php:69
+msgid "off"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:91 assets/editor.js:72
+msgid "On"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:91 assets/editor.js:73
+msgid "Off"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:96 assets/editor.js:77
+msgid "Status:"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:102
+#, php-format
+msgid "About %s characters."
+msgstr ""
+
+#: src/Admin/EditorPanel.php:105
+#, php-format
+msgid "Next attempt: %s"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:108
+#, php-format
+msgid "Last error: %1$s %2$s"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:112 assets/editor.js:88
+msgid "Waiting for review"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:114
+#, php-format
+msgid "%1$s seconds, %2$s characters billed."
+msgstr ""
+
+#: src/Admin/EditorPanel.php:115 assets/editor.js:91
+msgid "Text that was read"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:116 assets/editor.js:92
+msgid "Approve"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:117 assets/editor.js:93
+msgid "Reject"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:121
+msgid "Live audio:"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:123 assets/editor.js:100
+msgid "Generate now"
+msgstr ""
+
+#: src/Admin/EditorPanel.php:124 assets/editor.js:110
+msgid "Remove audio"
+msgstr ""
+
+#: src/Admin/Notices.php:39
+#, php-format
+msgid "Read aloud is on hold: the speech provider refused the account (%s). Check the key and credit, then save the provider settings or clear the hold."
+msgstr ""
+
+#: src/Admin/Notices.php:45
+msgid "Read aloud reached a daily cap. Waiting jobs move to tomorrow."
+msgstr ""
+
+#: src/Admin/Notices.php:47
+msgid "Read aloud has used 80 percent of a daily cap."
+msgstr ""
+
+#: src/Admin/PostsList.php:45
+msgid "Audio"
+msgstr ""
+
+#: src/Admin/PostsList.php:65
+msgid "Approve audio"
+msgstr ""
+
+#: src/Admin/PostsList.php:66
+msgid "Generate audio"
+msgstr ""
+
+#: src/Admin/PostsList.php:67
+msgid "Turn audio off"
+msgstr ""
+
+#: src/Admin/PostsList.php:106
+#, php-format
+msgid "Read aloud: %d posts changed."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:55 src/Admin/SettingsPage.php:105 src/Admin/SettingsPage.php:116
+msgid "You cannot change these settings."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:128
+msgid "You cannot see these settings."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:146
+msgid "Settings saved."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:147
+msgid "Test voice made. Listen below."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:148
+msgid "Hold cleared."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:161
+msgid "Generation"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:163 src/Admin/SettingsPage.php:165
+msgid "Generation enabled"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:163
+msgid "READ_ALOUD_DISABLED is defined: generation is off and this switch has no effect."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:165
+msgid "Allow calls to the speech provider. Off is the kill switch; approved audio keeps playing."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:166
+msgid "Show player"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:166
+msgid "Show approved audio to readers."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:169
+msgid "None"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:173
+msgid "Provider"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:174
+msgid "Post text is sent to this third-party service. Check its data terms before you turn it on. Only published posts are ever sent."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:182
+msgid "What is read"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:192
+msgid "Opted-in categories"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:192
+msgid "Opting a category in queues nothing for existing posts. Use a backfill for those."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:193
+msgid "Include child categories"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:201
+msgid "Allowed post types"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:202
+msgid "Minimum length"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:203
+msgid "Maximum length"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:204
+msgid "Skipped block types"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:205
+msgid "Tables"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:205
+msgid "Read tables (dropped by default)."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:206
+msgid "Captions"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:206
+msgid "Read figure captions (dropped by default)."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:207
+msgid "Intro line"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:208
+msgid "Outro line"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:211
+msgid "Voices"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:212
+msgid "Voice map"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:213
+msgid "One per line: locale | voice | model | speed | format. Example: en-GB | narrator-1 | | 1.0 | mp3"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:214
+msgid "Pronunciation lexicon"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:215
+msgid "One per line: written = spoken. Add (i) at the end for a case-insensitive entry."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:218
+msgid "Spending"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:219
+msgid "Daily character cap"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:219
+msgid "0 means no generation today."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:220
+msgid "Daily generation cap"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:221
+msgid "Price per million characters"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:221
+msgid "Your provider's price. Empty turns the money cap off."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:222
+msgid "Daily money cap"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:223
+msgid "Debounce (minutes)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:224
+msgid "Maximum wait (minutes)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:225
+msgid "Concurrency"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:226
+msgid "Request timeout (seconds)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:227
+msgid "Chunk cache"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:227
+msgid "Keep synthesised chunks so a correction costs only the changed part."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:230
+msgid "Player"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:232
+msgid "Before the content"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:232
+msgid "After the content"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:232
+msgid "Do not insert"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:235
+msgid "Insert player"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:237
+msgid "Hide the player until new audio is approved"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:237
+msgid "Keep playing with a note"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:240
+msgid "When the text changes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:241
+msgid "Label"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:241 src/Front/Player.php:63
+msgid "Listen to this article"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:242
+msgid "Disclosure"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:242 src/Front/Player.php:64
+msgid "Read by a synthetic voice."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:242
+msgid "Empty uses the default line. The disclosure cannot be removed here."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:243
+msgid "Speed buttons"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:243
+msgid "1x, 1.25x, 1.5x and 2x buttons (a small script)."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:244
+msgid "Download link"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:245
+msgid "Feed enclosure"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:245
+msgid "Add approved audio to the RSS feed."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:246
+msgid "Check files exist"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:246
+msgid "One file check per page view. Off by default."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:247
+msgid "Grace period for old files (hours)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:248
+msgid "Keep audio files on uninstall"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:250
+msgid "Save settings"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:253
+msgid "Tools"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:256
+msgid "Test voice"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:257
+msgid "Sends a fixed 100-character sample. It counts against the caps."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:261
+msgid "Clear hold"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:286
+msgid "The key comes from READ_ALOUD_API_KEY."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:288
+msgid "A key is saved. Leave empty to keep it."
+msgstr ""
+
+#: src/Admin/StatusPage.php:31 src/Admin/StatusPage.php:52
+msgid "Read aloud status"
+msgstr ""
+
+#: src/Admin/StatusPage.php:42
+msgid "You cannot see this page."
+msgstr ""
+
+#: src/Admin/StatusPage.php:55
+msgid "(READ_ALOUD_DISABLED is defined)"
+msgstr ""
+
+#: src/Admin/StatusPage.php:57
+msgid "Generation:"
+msgstr ""
+
+#: src/Admin/StatusPage.php:60 src/Admin/StatusPage.php:62
+msgid "Account hold:"
+msgstr ""
+
+#: src/Admin/StatusPage.php:62
+msgid "none"
+msgstr ""
+
+#: src/Admin/StatusPage.php:65
+#, php-format
+msgid "Today (%s)"
+msgstr ""
+
+#: src/Admin/StatusPage.php:66
+msgid "Cap"
+msgstr ""
+
+#: src/Admin/StatusPage.php:66
+msgid "Used"
+msgstr ""
+
+#: src/Admin/StatusPage.php:66
+msgid "Limit"
+msgstr ""
+
+#: src/Admin/StatusPage.php:67 src/Admin/StatusPage.php:87
+msgid "Characters"
+msgstr ""
+
+#: src/Admin/StatusPage.php:67
+msgid "reserved"
+msgstr ""
+
+#: src/Admin/StatusPage.php:68 src/Admin/StatusPage.php:87
+msgid "Generations"
+msgstr ""
+
+#: src/Admin/StatusPage.php:69
+msgid "Money"
+msgstr ""
+
+#: src/Admin/StatusPage.php:72
+msgid "Queue"
+msgstr ""
+
+#: src/Admin/StatusPage.php:73
+#, php-format
+msgid "%1$d jobs waiting, about %2$s characters. Estimated days to drain at the current cap: %3$s."
+msgstr ""
+
+#: src/Admin/StatusPage.php:76
+msgid "never (cap is 0)"
+msgstr ""
+
+#: src/Admin/StatusPage.php:78
+#, php-format
+msgid "Saves without resynthesis (30 days): %d"
+msgstr ""
+
+#: src/Admin/StatusPage.php:80
+msgid "Records by status"
+msgstr ""
+
+#: src/Admin/StatusPage.php:86
+msgid "Last 30 days"
+msgstr ""
+
+#: src/Admin/StatusPage.php:86
+msgid "Day"
+msgstr ""
+
+#: src/Admin/StatusPage.php:87
+msgid "Saves without resynthesis"
+msgstr ""
+
+#: src/Admin/StatusPage.php:96
+msgid "Recent events"
+msgstr ""
+
+#: src/Front/Player.php:65
+msgid "This audio was made from an earlier version of this article."
+msgstr ""
+
+#: src/Front/Player.php:66
+msgid "Download the audio"
+msgstr ""
+
+#: src/Plugin.php:376 assets/editor.js:16
+msgid "Read aloud player"
+msgstr ""
+
+#: assets/editor.js:21
+msgid "The audio player appears here once audio is approved."
+msgstr ""
+
+#: assets/editor.js:63
+msgid "Loading..."
+msgstr ""
+
+#: assets/editor.js:71
+msgid "Inherit"
+msgstr ""
+
+#: assets/editor.js:79
+msgid "About"
+msgstr ""
+
+#: assets/editor.js:79
+msgid "characters."
+msgstr ""
+
+#: assets/editor.js:82
+msgid "Next attempt:"
+msgstr ""
+
+#: assets/editor.js:85
+msgid "Last error:"
+msgstr ""
+
+#: assets/editor.js:90
+msgid "characters billed."
+msgstr ""
+
+#: assets/editor.js:96
+msgid "Live audio"
+msgstr ""
+
+#: assets/editor.js:96
+msgid "older text"
+msgstr ""
+
+#: assets/editor.js:106
+msgid "Delete the audio files and turn audio off for this post?"
+msgstr ""
