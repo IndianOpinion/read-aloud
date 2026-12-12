@@ -616,6 +616,11 @@ function register_activation_hook(string $file, callable $callback): void
 function register_deactivation_hook(string $file, callable $callback): void
 {
 }
+function wp_set_script_translations(string $handle, string $domain = 'default', string $path = ''): bool
+{
+    WpStub::$scriptTranslations[$handle] = [$domain, $path];
+    return true;
+}
 function load_plugin_textdomain(string $domain, mixed $deprecated = false, string $path = ''): bool
 {
     return true;

@@ -35,6 +35,7 @@ PRD case it covers in the test's docblock.
 - Typed exceptions, never silent failure, never `@`.
 - Escape every output, check a capability and a nonce on every admin action.
 - Plain words and British spelling in docs. No em dashes.
+- Every user-facing string goes through a translation function with the `read-aloud` domain. Run `composer make-pot` after adding or changing one; a test fails when `languages/read-aloud.pot` is out of date.
 
 ## Pull requests
 

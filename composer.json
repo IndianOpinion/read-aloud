@@ -37,6 +37,7 @@
         "test": "phpunit",
         "analyse": "phpstan analyse --memory-limit=1G",
         "lint": "phpcs",
+        "make-pot": "php tools/make-pot.php",
         "check": ["@lint", "@analyse", "@test"]
     },
     "config": {

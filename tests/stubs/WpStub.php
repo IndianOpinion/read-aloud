@@ -28,6 +28,8 @@ final class WpStub
     public static array $filters = [];
     /** @var list<array{0: int, 1: string, 2: array<int, mixed>}> */
     public static array $cron = [];
+    /** @var array<string, array{0: string, 1: string}> */
+    public static array $scriptTranslations = [];
     /** @var list<array{url: string, args: array<string, mixed>, safe: bool}> */
     public static array $http = [];
     /** @var list<callable|array<string, mixed>> */
@@ -72,6 +74,7 @@ final class WpStub
         self::$terms = [];
         self::$filters = [];
         self::$cron = [];
+        self::$scriptTranslations = [];
         self::$http = [];
         self::$httpQueue = [];
         self::$privateHosts = [];

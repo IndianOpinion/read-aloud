@@ -4,6 +4,7 @@
     <file>src</file>
     <file>tests</file>
     <file>examples</file>
+    <file>tools</file>
     <file>read-aloud.php</file>
     <file>uninstall.php</file>
     <arg name="extensions" value="php"/>
@@ -21,6 +22,7 @@
     <rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
         <exclude-pattern>read-aloud.php</exclude-pattern>
         <exclude-pattern>examples/*</exclude-pattern>
+        <exclude-pattern>tools/make-pot.php</exclude-pattern>
         <exclude-pattern>tests/stubs/*</exclude-pattern>
         <exclude-pattern>tests/bootstrap.php</exclude-pattern>
         <exclude-pattern>tests/phpstan-bootstrap.php</exclude-pattern>
