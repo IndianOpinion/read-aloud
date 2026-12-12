@@ -230,13 +230,15 @@ final class Command
     }
 
     /**
-     * @param array<string, mixed> $assoc
+     * The reviewer is the WP-CLI user, set with the global `--user` flag.
+     * A command must not register its own `--user`: WP-CLI consumes the
+     * global flag before the command sees it.
      */
-    private function reviewUser(array $assoc): int
+    private function reviewUser(): int
     {
-        $userId = isset($assoc['user']) ? (int) $assoc['user'] : 0;
+        $userId = get_current_user_id();
         if ($userId <= 0 || get_userdata($userId) === false) {
-            \WP_CLI::error('--user=<id> is required and must be an existing user.');
+            \WP_CLI::error('Run this command as the reviewing user: add the global --user=<id|login|email>.');
         }
 
         return $userId;
@@ -245,13 +247,17 @@ final class Command
     /**
      * Approve pending audio.
      *
+     * The approving user is the WP-CLI user: pass the global
+     * `--user=<id|login|email>` of the editor who listened.
+     *
      * ## OPTIONS
      *
      * <post>...
      * : Post ids.
      *
-     * --user=<id>
-     * : The user who listened and approves.
+     * ## EXAMPLES
+     *
+     *     wp read-aloud approve 123 --user=1
      *
      * @param list<string> $args
      * @param array<string, mixed> $assoc
@@ -264,13 +270,17 @@ final class Command
     /**
      * Reject pending audio.
      *
+     * The rejecting user is the WP-CLI user: pass the global
+     * `--user=<id|login|email>`.
+     *
      * ## OPTIONS
      *
      * <post>...
      * : Post ids.
      *
-     * --user=<id>
-     * : The user who rejects.
+     * ## EXAMPLES
+     *
+     *     wp read-aloud reject 123 --user=1
      *
      * @param list<string> $args
      * @param array<string, mixed> $assoc
@@ -286,7 +296,7 @@ final class Command
      */
     private function review(array $args, array $assoc, bool $approve): void
     {
-        $userId = $this->reviewUser($assoc);
+        $userId = $this->reviewUser();
         $failed = 0;
         foreach ($this->postIds($args) as $postId) {
             if (!Review::canReview($postId, $userId)) {

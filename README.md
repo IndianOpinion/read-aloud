@@ -129,7 +129,7 @@ REST (`read-aloud/v1`): `GET /posts/<id>`, `POST /posts/<id>/generate`, `POST /p
 
 ## WP-CLI
 
-`wp read-aloud status | generate | run | backfill | cancel-backfill | approve | reject | remove | pause | resume | clear-hold | usage | verify | prune | text`. Exit codes: 0 success, 1 error, 3 stopped by the kill switch, 4 stopped by a cap, 5 account hold. See `examples/cli.sh`.
+`wp read-aloud status | generate | run | backfill | cancel-backfill | approve | reject | remove | pause | resume | clear-hold | usage | verify | prune | text`. `approve` and `reject` act as the WP-CLI user, so name the editor who listened with the global `--user` flag: `wp read-aloud approve 123 --user=1`. Exit codes: 0 success, 1 error, 3 stopped by the kill switch, 4 stopped by a cap, 5 account hold. See `examples/cli.sh`.
 
 ## Writing an adapter
 
