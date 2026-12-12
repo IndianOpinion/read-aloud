@@ -514,7 +514,11 @@ Statuses of an audio record: `none`, `queued`, `generating`, `capped`,
     period (default 48 hours), because cached HTML may still point to it.
     Deletion runs in a daily maintenance event.
 96. Trashing a post hides its player and keeps its file. Restoring brings
-    it back with no synthesis if the fingerprint still matches.
+    it back with no synthesis if the fingerprint still matches. The file
+    keeps its audio but not its public URL: whenever a post stops being
+    public (trash, private, scheduled, draft, pending or a password), the
+    approved file moves to a new undisclosed name, and files in their grace
+    period are deleted.
 97. Permanently deleting a post deletes its files, its chunk cache entries
     and its record.
 98. "Remove audio" in the editor (with `edit_post`) deletes the files and

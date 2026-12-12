@@ -413,6 +413,7 @@ final class Plugin
         if ($post->post_status !== 'publish' && ($before === null || $before->post_status !== 'publish') && !$this->records()->exists($postId)) {
             return;
         }
+        $this->review()->syncVisibility($postId);
         $reason = $before instanceof \WP_Post && $before->post_status === 'publish' ? 'update' : 'publish';
         $this->defer($postId, $post->post_status === 'publish' ? $reason : 'status');
     }
@@ -436,6 +437,7 @@ final class Plugin
     public function onStatusHook(int $postId): void
     {
         if ($this->records()->exists($postId)) {
+            $this->review()->syncVisibility($postId);
             $this->defer($postId, 'status');
             $this->review()->playerChanged($postId);
         }
