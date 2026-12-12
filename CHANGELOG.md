@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- The REST routes no longer reveal which post ids exist: a draft, scheduled,
+  pending, private or trashed post the caller cannot read answers with the
+  same 404 as a missing id, and write routes check the nonce before the id
+  (#22).
+
 ### Fixed
 
 - Cap ledger: a reservation's day-row charge and its claim row are written

@@ -82,14 +82,41 @@ final class Routes
         return is_string($nonce) && $nonce !== '' && wp_verify_nonce($nonce, 'wp_rest') !== false;
     }
 
+    /**
+     * The post, when it exists and the caller may know that: it is
+     * published (with or without a password, as on the front end), or the
+     * caller can read it. Otherwise null, so a draft, scheduled, private or
+     * trashed post answers exactly like a missing id and the routes cannot
+     * be used to find which ids exist.
+     */
+    private function visiblePost(int $postId): ?\WP_Post
+    {
+        $post = get_post($postId);
+        if (!$post instanceof \WP_Post) {
+            return null;
+        }
+        if ($post->post_status === 'publish' || current_user_can('read_post', $postId) || Review::canReview($postId)) {
+            return $post;
+        }
+
+        return null;
+    }
+
+    private static function notFound(): \WP_Error
+    {
+        return new \WP_Error('read_aloud_not_found', 'No such post.', ['status' => 404]);
+    }
+
     public function canWritePost(\WP_REST_Request $request): bool|\WP_Error
     {
         $postId = $this->postId($request);
-        if (!get_post($postId) instanceof \WP_Post) {
-            return new \WP_Error('read_aloud_not_found', 'No such post.', ['status' => 404]);
-        }
+        // The nonce comes first, so a caller without one gets the same 403
+        // for every id, existing or not.
         if (!$this->nonceOk($request)) {
             return new \WP_Error('read_aloud_bad_nonce', 'The request needs a valid REST nonce.', ['status' => 403]);
+        }
+        if (!$this->visiblePost($postId) instanceof \WP_Post) {
+            return self::notFound();
         }
         if (!Review::canReview($postId)) {
             return new \WP_Error('read_aloud_forbidden', 'You cannot change audio for this post.', ['status' => 403]);
@@ -110,9 +137,9 @@ final class Routes
     public function getPost(\WP_REST_Request $request): \WP_REST_Response|\WP_Error
     {
         $postId = $this->postId($request);
-        $post = get_post($postId);
+        $post = $this->visiblePost($postId);
         if (!$post instanceof \WP_Post) {
-            return new \WP_Error('read_aloud_not_found', 'No such post.', ['status' => 404]);
+            return self::notFound();
         }
         if (Review::canReview($postId)) {
             return new \WP_REST_Response($this->plugin->editorState($post));
