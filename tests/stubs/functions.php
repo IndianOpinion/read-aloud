@@ -325,21 +325,21 @@ function wp_die(string $message = '', mixed $title = '', mixed $args = []): neve
     throw new WpDieException($message);
 }
 
-// Cron.
+// Cron. Each event belongs to the blog that scheduled it, as in core.
 function wp_schedule_single_event(int $timestamp, string $hook, array $args = []): bool
 {
-    WpStub::$cron[] = [$timestamp, $hook, $args];
+    WpStub::$cron[] = [$timestamp, $hook, $args, WpStub::$blog];
     return true;
 }
 function wp_schedule_event(int $timestamp, string $recurrence, string $hook, array $args = []): bool
 {
-    WpStub::$cron[] = [$timestamp, $hook, $args];
+    WpStub::$cron[] = [$timestamp, $hook, $args, WpStub::$blog];
     return true;
 }
 function wp_next_scheduled(string $hook, array $args = []): int|false
 {
     foreach (WpStub::$cron as $event) {
-        if ($event[1] === $hook && $event[2] == $args) {
+        if ($event[3] === WpStub::$blog && $event[1] === $hook && $event[2] == $args) {
             return $event[0];
         }
     }
@@ -348,13 +348,13 @@ function wp_next_scheduled(string $hook, array $args = []): int|false
 function wp_clear_scheduled_hook(string $hook, array $args = []): int
 {
     $before = count(WpStub::$cron);
-    WpStub::$cron = array_values(array_filter(WpStub::$cron, static fn (array $e): bool => !($e[1] === $hook && $e[2] == $args)));
+    WpStub::$cron = array_values(array_filter(WpStub::$cron, static fn (array $e): bool => !($e[3] === WpStub::$blog && $e[1] === $hook && $e[2] == $args)));
     return $before - count(WpStub::$cron);
 }
 function wp_unschedule_hook(string $hook): int
 {
     $before = count(WpStub::$cron);
-    WpStub::$cron = array_values(array_filter(WpStub::$cron, static fn (array $e): bool => $e[1] !== $hook));
+    WpStub::$cron = array_values(array_filter(WpStub::$cron, static fn (array $e): bool => !($e[3] === WpStub::$blog && $e[1] === $hook)));
     return $before - count(WpStub::$cron);
 }
 
@@ -612,9 +612,11 @@ function register_rest_route(string $namespace, string $route, array $args = [])
 }
 function register_activation_hook(string $file, callable $callback): void
 {
+    WpStub::$lifecycle['activate'] = $callback;
 }
 function register_deactivation_hook(string $file, callable $callback): void
 {
+    WpStub::$lifecycle['deactivate'] = $callback;
 }
 function load_plugin_textdomain(string $domain, mixed $deprecated = false, string $path = ''): bool
 {

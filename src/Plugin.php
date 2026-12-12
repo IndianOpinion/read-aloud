@@ -352,13 +352,37 @@ final class Plugin
         }
     }
 
-    /** Deactivation only clears scheduled events. */
-    public static function deactivate(): void
+    /** Every cron hook the plugin schedules. */
+    public const CRON_HOOKS = [Maintenance::DAILY_HOOK, Runner::SWEEP_HOOK, Maintenance::OUTDATED_HOOK, Dispatcher::CRON_HOOK];
+
+    /**
+     * Deactivation only clears scheduled events. Network deactivation clears
+     * them on every site: WordPress runs the hook once, on the main site.
+     */
+    public static function deactivate(bool $networkWide = false): void
     {
-        foreach ([Maintenance::DAILY_HOOK, Runner::SWEEP_HOOK, Maintenance::OUTDATED_HOOK] as $hook) {
-            wp_clear_scheduled_hook($hook);
+        if ($networkWide && is_multisite()) {
+            $sites = get_sites(['fields' => 'ids', 'number' => 0]);
+            foreach (is_array($sites) ? $sites : [] as $siteId) {
+                switch_to_blog((int) $siteId);
+                self::clearEvents();
+                restore_current_blog();
+            }
+            return;
         }
-        wp_unschedule_hook(Dispatcher::CRON_HOOK);
+        self::clearEvents();
+    }
+
+    /**
+     * Unschedule every event of every plugin hook on the current site,
+     * whatever its arguments: the outdated-marking event carries an offset,
+     * so clearing it without arguments would miss it.
+     */
+    public static function clearEvents(): void
+    {
+        foreach (self::CRON_HOOKS as $hook) {
+            wp_unschedule_hook($hook);
+        }
     }
 
     public function init(): void

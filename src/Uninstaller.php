@@ -65,7 +65,7 @@ final class Uninstaller
         foreach (self::META as $key) {
             delete_post_meta_by_key($key);
         }
-        Plugin::deactivate();
+        Plugin::clearEvents();
 
         if ($ledgerFactory !== null) {
             $ledger = $ledgerFactory();
