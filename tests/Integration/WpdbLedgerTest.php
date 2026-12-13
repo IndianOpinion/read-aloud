@@ -125,6 +125,39 @@ final class WpdbLedgerTest extends TestCase
         $this->assertFalse($ledger->renew('post-9', str_repeat('b', 32), 2000, 900));
     }
 
+    public function testInstallCreatesEveryColumn(): void
+    {
+        $ledger = $this->ledger();
+        $ledger->install();
+        $this->assertSame([], $ledger->missingColumns());
+        $link = $this->links[0];
+        foreach (WpdbLedger::COLUMNS as $suffix => $columns) {
+            $result = $link->query('SHOW COLUMNS FROM `' . $this->prefix . $suffix . '`');
+            $this->assertInstanceOf(\mysqli_result::class, $result);
+            $this->assertSame(array_keys($columns), array_column($result->fetch_all(MYSQLI_ASSOC), 'Field'), $suffix);
+        }
+    }
+
+    /** Issue #33: the acceptance sequence, against MySQL. */
+    public function testAMissingColumnIsReportedWhileDdlFailsAndAddedOnceItWorks(): void
+    {
+        $link = $this->connect();
+        $db = new MysqliWpdb($link, $this->prefix);
+        $ledger = new WpdbLedger($db);
+        $ledger->install();
+        $link->query('ALTER TABLE `' . $this->prefix . 'read_aloud_days` DROP COLUMN `flags`');
+        $this->assertSame([$this->prefix . 'read_aloud_days.flags'], $ledger->missingColumns());
+
+        $db->refuse = '/^\s*(ALTER|CREATE)\b/i';
+        $ledger->install();
+        $this->assertSame([$this->prefix . 'read_aloud_days.flags'], $ledger->missingColumns(), 'still missing while DDL fails');
+
+        $db->refuse = null;
+        $ledger->install();
+        $this->assertSame([], $ledger->missingColumns(), 'added once DDL works');
+        $this->assertTrue($ledger->setFlag('2026-11-15', 4), 'the column works');
+    }
+
     public function testFlagsCountersTrimAndLocks(): void
     {
         $ledger = $this->ledger();

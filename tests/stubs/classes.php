@@ -171,6 +171,11 @@ class wpdb
         }, $query);
     }
 
+    public function esc_like(string $text): string
+    {
+        return addcslashes($text, '_%\\');
+    }
+
     public function query(string $query): int|bool
     {
         return 0;

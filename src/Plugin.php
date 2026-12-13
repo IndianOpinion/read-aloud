@@ -339,7 +339,11 @@ final class Plugin
     public function install(): void
     {
         $this->ledger()->install();
-        update_option(self::DB_VERSION_OPTION, (string) WpdbLedger::SCHEMA_VERSION, false);
+        // Stamp the version only when every column exists, so a failed or
+        // partial migration is retried on the next load.
+        if ($this->ledger()->missingColumns() === []) {
+            update_option(self::DB_VERSION_OPTION, (string) WpdbLedger::SCHEMA_VERSION, false);
+        }
     }
 
     public static function scheduleRecurring(): void

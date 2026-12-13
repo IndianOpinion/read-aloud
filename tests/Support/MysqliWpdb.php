@@ -30,8 +30,17 @@ final class MysqliWpdb extends \wpdb
         }, $query);
     }
 
+    /**
+     * When set, a statement matching this pattern fails as denied DDL
+     * would: nothing runs and query() returns false.
+     */
+    public ?string $refuse = null;
+
     public function query(string $query): int|bool
     {
+        if ($this->refuse !== null && preg_match($this->refuse, $query) === 1) {
+            return false;
+        }
         $result = $this->link->query($query);
         $this->rows_affected = max(0, (int) $this->link->affected_rows);
         if ($result instanceof \mysqli_result) {

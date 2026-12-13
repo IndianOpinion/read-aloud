@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Schema upgrades: the schema version is stamped only when every ledger
+  column exists, and `install()` adds a column missing from an existing
+  table. Before, a failed or partial migration (an `ALTER` denied to the
+  database user, a process killed between statements) stamped the version
+  anyway, and `CREATE TABLE IF NOT EXISTS` never added the column, so it
+  stayed missing even after the version was reset by hand. Now the next
+  load retries until the schema is whole (#33).
 - Cap ledger: a reservation's day-row charge and its claim row are written
   in one transaction, and a failed claim insert takes the charge back and
   returns no reservation. Before, a crash between the two writes, or a
