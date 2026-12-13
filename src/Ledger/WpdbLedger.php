@@ -28,6 +28,38 @@ final class WpdbLedger implements Ledger
 {
     public const SCHEMA_VERSION = 1;
 
+    /**
+     * Every column install() creates, by table suffix, with the definition
+     * used to add it to a table that exists without it.
+     */
+    public const COLUMNS = [
+        'read_aloud_days' => [
+            'day' => 'CHAR(10) NOT NULL',
+            'chars' => 'BIGINT NOT NULL DEFAULT 0',
+            'generations' => 'INT NOT NULL DEFAULT 0',
+            'money' => 'BIGINT NOT NULL DEFAULT 0',
+            'reserved_chars' => 'BIGINT NOT NULL DEFAULT 0',
+            'reserved_generations' => 'INT NOT NULL DEFAULT 0',
+            'reserved_money' => 'BIGINT NOT NULL DEFAULT 0',
+            'saves_skipped' => 'INT NOT NULL DEFAULT 0',
+            'flags' => 'INT NOT NULL DEFAULT 0',
+        ],
+        'read_aloud_claims' => [
+            'id' => 'CHAR(32) NOT NULL',
+            'day' => 'CHAR(10) NOT NULL',
+            'post_id' => 'BIGINT NOT NULL DEFAULT 0',
+            'chars' => 'BIGINT NOT NULL DEFAULT 0',
+            'generations' => 'INT NOT NULL DEFAULT 0',
+            'money' => 'BIGINT NOT NULL DEFAULT 0',
+            'created_at' => 'BIGINT NOT NULL DEFAULT 0',
+        ],
+        'read_aloud_locks' => [
+            'name' => 'VARCHAR(64) NOT NULL',
+            'owner' => 'CHAR(32) NOT NULL',
+            'expires_at' => 'BIGINT NOT NULL DEFAULT 0',
+        ],
+    ];
+
     public function __construct(private readonly \wpdb $db)
     {
     }
@@ -98,6 +130,46 @@ final class WpdbLedger implements Ledger
             expires_at BIGINT NOT NULL DEFAULT 0,
             PRIMARY KEY (name)
         ) ' . $collate);
+
+        // CREATE TABLE IF NOT EXISTS leaves an existing table as it is, so a
+        // column missing from one (a partial upgrade, a failed ALTER) is
+        // added here. A failure is left for missingColumns() to report.
+        foreach ($this->missingColumns() as $missing) {
+            [$table, $column] = explode('.', $missing, 2);
+            $suffix = substr($table, strlen($this->db->prefix));
+            $definition = self::COLUMNS[$suffix][$column] ?? null;
+            if ($definition === null || !$this->tableExists($table)) {
+                continue;
+            }
+            $this->db->query($this->prepare('ALTER TABLE %i ADD COLUMN %i ', $table, $column) . $definition);
+        }
+    }
+
+    /**
+     * Columns install() should have created that the database does not
+     * have, as "table.column". Every column of a missing table is listed.
+     *
+     * @return list<string>
+     */
+    public function missingColumns(): array
+    {
+        $missing = [];
+        foreach (self::COLUMNS as $suffix => $columns) {
+            $table = $this->db->prefix . $suffix;
+            $present = $this->tableExists($table) ? $this->db->get_col($this->prepare('SHOW COLUMNS FROM %i', $table)) : [];
+            foreach (array_keys($columns) as $column) {
+                if (!in_array($column, $present, true)) {
+                    $missing[] = $table . '.' . $column;
+                }
+            }
+        }
+
+        return $missing;
+    }
+
+    private function tableExists(string $table): bool
+    {
+        return $this->db->get_col($this->prepare('SHOW TABLES LIKE %s', $this->db->esc_like($table))) !== [];
     }
 
     public function uninstall(): void

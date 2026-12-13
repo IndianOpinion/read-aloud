@@ -89,8 +89,16 @@ interface Ledger
      */
     public function renew(string $name, string $owner, int $now, int $ttl): bool;
 
-    /** Create the tables if needed. */
+    /** Create the tables if needed, and add any column a table lacks. */
     public function install(): void;
+
+    /**
+     * Columns the schema needs that the database does not have, as
+     * "table.column". Empty when the schema is complete.
+     *
+     * @return list<string>
+     */
+    public function missingColumns(): array;
 
     /** Drop the tables (uninstall). */
     public function uninstall(): void;

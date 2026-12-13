@@ -22,6 +22,14 @@ final class MemoryLedger implements Ledger
     public array $locks = [];
     public bool $installed = false;
     public bool $uninstalled = false;
+    public int $installs = 0;
+    /**
+     * Columns to report missing; install() clears them unless $ddlFails.
+     *
+     * @var list<string>
+     */
+    public array $missing = [];
+    public bool $ddlFails = false;
 
     private function &day(string $day): array
     {
@@ -200,6 +208,15 @@ final class MemoryLedger implements Ledger
     public function install(): void
     {
         $this->installed = true;
+        $this->installs++;
+        if (!$this->ddlFails) {
+            $this->missing = [];
+        }
+    }
+
+    public function missingColumns(): array
+    {
+        return $this->missing;
     }
 
     public function uninstall(): void

@@ -58,7 +58,12 @@ open questions (section 13).
    IGNORE` acquires, a conditional `UPDATE ... WHERE expires_at < now` takes an
    expired lock over), because `add_option` is not atomic. Tables are created
    with `CREATE TABLE IF NOT EXISTS`, not `dbDelta`, and table names go through
-   the `%i` placeholder. Covered against MySQL in `tests/Integration`.
+   the `%i` placeholder. Because `CREATE TABLE IF NOT EXISTS` leaves an
+   existing table alone, `install()` then adds any listed column a table
+   lacks with `ALTER TABLE ... ADD COLUMN`, and the schema version option is
+   stamped only when `missingColumns()` is empty. A failed or partial
+   migration leaves the old version, so the next load runs `install()`
+   again. Covered against MySQL in `tests/Integration`.
    A reservation is two writes, the day-row charge and its claim row, and the
    stale sweep only sees claims. So `reserve()` runs both in one transaction:
    a process that dies between them leaves nothing on InnoDB (the server rolls
